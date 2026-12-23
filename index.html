@@ -76,7 +76,12 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #palette button[aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}
 #palette svg{width:26px;height:26px;display:block;margin:auto}
 #myCard{display:flex;flex-direction:column;align-items:center;background:var(--panel);border:4px solid var(--sun);border-radius:18px;padding:10px;width:100%;max-width:300px;box-sizing:border-box;font-size:20px;flex:none}
-#myRank{font-size:34px;font-weight:400;color:#e0245e}
+#myName{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin:4px 0 6px}
+#myWho{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+#myWho b{font-size:30px;font-weight:400;line-height:1.2}
+#myPlace{display:flex;flex:none;align-items:center;justify-content:center;width:88px;height:88px;border:4px solid #d93a3a;border-radius:50%;box-sizing:border-box;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 5px #d93a3a;color:#d93a3a;font-weight:400;font-size:28px;transform:rotate(-12deg);opacity:.92}
+#mySheep{margin:-8px 0 0}
+#myRank{white-space:nowrap;font-size:30px;font-weight:400;color:#e0245e}
 #mySheep{width:220px;max-width:100%}
 #imgBox{width:100%;max-width:260px;flex:none}
 #shot{width:100%;border-radius:12px;-webkit-touch-callout:default}
@@ -455,10 +460,12 @@ function makeCard(place,me){
  box(70,70,940,1210,60);g.fillStyle='#fffdf8';g.fill();g.lineWidth=18;g.strokeStyle='#ffc94d';g.stroke();
  g.textAlign='center';const font=n=>g.font=n+'px Jua, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
  g.fillStyle=ink;font(64);g.fillText('2027 양털미용실',540,200);
- g.fillStyle='#e0245e';font(150);g.fillText('나는 '+place+'등!',540,400);
+ g.fillStyle='#e0245e';font(92);g.fillText('HAPPY NEW YEAR',540,350);
  const pic=document.createElement('canvas');pic.width=900;pic.height=620;sheepOn(pic,decode(me.sheep),2.1,17,-99);
- {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,440);
- g.fillStyle=ink;font(80);g.fillText(me.name+' · '+me.score+'점',540,1180);
+ {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,375);
+ g.fillStyle=ink;font(80);let ns=96;font(ns);while(g.measureText(me.name).width>500)font(--ns);g.fillStyle=ink;g.fillText(me.name,420,1110);font(60);g.fillText(me.score+'점',420,1200);
+ g.save();g.translate(815,1135);g.rotate(-.21);g.strokeStyle=g.fillStyle='#d93a3a';[[112,13],[91,5]].forEach(([r,w])=>{g.beginPath();g.arc(0,0,r,0,7);g.lineWidth=w;g.stroke();});
+ let n=80;font(n);while(g.measureText(place+'등').width>150)font(--n);g.textBaseline='middle';g.fillText(place+'등',0,4);g.restore();
  return c;
 }
 $('saveImg').onclick=async()=>{
@@ -495,7 +502,7 @@ function celebrate(){
 }
 function showMine(place,me){
  card=makeCard(place,me);$('saveImg').hidden=false;$('imgBox').hidden=true;
- $('myCard').hidden=false;$('myRank').textContent='나는 '+place+'등!';$('myName').textContent=me.name+' · '+me.score+'점';
+ $('myCard').hidden=false;$('myRank').textContent='HAPPY NEW YEAR';const stamp=document.createElement('b'),who=document.createElement('span'),nm=document.createElement('b'),sc=document.createElement('span');stamp.id='myPlace';stamp.textContent=place+'등';who.id='myWho';nm.textContent=me.name;sc.textContent=me.score+'점';who.append(nm,sc);$('myName').replaceChildren(who,stamp);
  sheepOn($('mySheep'),decode(me.sheep),1,-3,-55);
  const mg=$('mySheep').getContext('2d');mg.setTransform(1,0,0,1,0,0);drawCrown(mg,place,89,66,72);
 }
