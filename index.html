@@ -53,6 +53,8 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 .overlay p{margin:0;font-size:17px;line-height:1.6}
 #story p{font-size:20px;min-height:6.4em;word-break:keep-all}
 .nav{background:var(--panel);border-radius:12px;font-size:15px;padding:6px 16px;box-shadow:0 3px 0 var(--ink);flex:none}
+#title:not(.home)~#toRank{display:none}
+#toRank{font-size:19px;letter-spacing:2px;padding:6px 24px}
 #home{font-size:13px;padding:3px 10px;box-shadow:none}
 #skipMirror{position:absolute;right:10px;bottom:10px;font-size:18px;padding:8px 20px}
 #nameForm{display:flex;gap:8px;justify-content:center;width:100%;max-width:300px}
@@ -76,7 +78,12 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #palette button[aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}
 #palette svg{width:26px;height:26px;display:block;margin:auto}
 #myCard{display:flex;flex-direction:column;align-items:center;background:var(--panel);border:4px solid var(--sun);border-radius:18px;padding:10px;width:100%;max-width:300px;box-sizing:border-box;font-size:20px;flex:none}
-#myRank{font-size:34px;font-weight:400;color:#e0245e}
+#myName{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin:4px 0 6px}
+#myWho{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+#myWho b{font-size:30px;font-weight:400;line-height:1.2}
+#myPlace{display:flex;flex:none;align-items:center;justify-content:center;width:88px;height:88px;border:4px solid #d93a3a;border-radius:50%;box-sizing:border-box;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 5px #d93a3a;color:#d93a3a;font-weight:400;font-size:28px;transform:rotate(-12deg);opacity:.92}
+#mySheep{margin:-8px 0 0}
+#myRank{white-space:nowrap;font-size:30px;font-weight:400;color:#e0245e}
 #mySheep{width:220px;max-width:100%}
 #imgBox{width:100%;max-width:260px;flex:none}
 #shot{width:100%;border-radius:12px;-webkit-touch-callout:default}
@@ -118,6 +125,8 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <button class="big" id="openMaker" style="background:var(--mint);color:#fff" hidden>내 양 만들고 랭킹 등록</button>
   <button class="big" id="saveImg" style="background:var(--mint);color:#fff" hidden>이미지 저장하기</button>
   <button class="big" id="start">가게 열기</button>
+  <button class="nav" id="toRank">RANKING</button>
+  <button class="nav" id="back" hidden>처음으로</button>
   <button class="big" id="share" style="background:var(--sun)" hidden>링크 공유하기</button>
   <div id="imgBox" hidden><img id="shot" alt="내 양과 랭킹 카드"><p>저장이 안 되면 그림을 길게 눌러 저장하세요.</p></div>
   <p id="shareMsg" aria-live="polite" style="font-size:14px;user-select:text;-webkit-user-select:text"></p>
@@ -455,10 +464,12 @@ function makeCard(place,me){
  box(70,70,940,1210,60);g.fillStyle='#fffdf8';g.fill();g.lineWidth=18;g.strokeStyle='#ffc94d';g.stroke();
  g.textAlign='center';const font=n=>g.font=n+'px Jua, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
  g.fillStyle=ink;font(64);g.fillText('2027 양털미용실',540,200);
- g.fillStyle='#e0245e';font(150);g.fillText('나는 '+place+'등!',540,400);
+ g.fillStyle='#e0245e';font(92);g.fillText('HAPPY NEW YEAR',540,350);
  const pic=document.createElement('canvas');pic.width=900;pic.height=620;sheepOn(pic,decode(me.sheep),2.1,17,-99);
- {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,440);
- g.fillStyle=ink;font(80);g.fillText(me.name+' · '+me.score+'점',540,1180);
+ {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,375);
+ g.fillStyle=ink;font(80);let ns=96;font(ns);while(g.measureText(me.name).width>500)font(--ns);g.fillStyle=ink;g.fillText(me.name,420,1110);font(60);g.fillText(me.score+'점',420,1200);
+ g.save();g.translate(815,1135);g.rotate(-.21);g.strokeStyle=g.fillStyle='#d93a3a';[[112,13],[91,5]].forEach(([r,w])=>{g.beginPath();g.arc(0,0,r,0,7);g.lineWidth=w;g.stroke();});
+ let n=80;font(n);while(g.measureText(place+'등').width>150)font(--n);g.textBaseline='middle';g.fillText(place+'등',0,4);g.restore();
  return c;
 }
 $('saveImg').onclick=async()=>{
@@ -495,7 +506,7 @@ function celebrate(){
 }
 function showMine(place,me){
  card=makeCard(place,me);$('saveImg').hidden=false;$('imgBox').hidden=true;
- $('myCard').hidden=false;$('myRank').textContent='나는 '+place+'등!';$('myName').textContent=me.name+' · '+me.score+'점';
+ $('myCard').hidden=false;$('myRank').textContent='HAPPY NEW YEAR';const stamp=document.createElement('b'),who=document.createElement('span'),nm=document.createElement('b'),sc=document.createElement('span');stamp.id='myPlace';stamp.textContent=place+'등';who.id='myWho';nm.textContent=me.name;sc.textContent=me.score+'점';who.append(nm,sc);$('myName').replaceChildren(who,stamp);
  sheepOn($('mySheep'),decode(me.sheep),1,-3,-55);
  const mg=$('mySheep').getContext('2d');mg.setTransform(1,0,0,1,0,0);drawCrown(mg,place,89,66,72);
 }
@@ -593,12 +604,26 @@ $('share').onclick=async()=>{
 function goHome(){
  round++;running=false;mirror=null;leaving=0;pops=[];parts=[];last=pointer=null;
  $('controls').hidden=$('order').hidden=false;
- ['skipMirror','story','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
+ ['back','skipMirror','story','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
  $('wall').replaceChildren();$('shareMsg').textContent='';
- $('title').innerHTML='새해맞이<br><em>양털살롱</em>';$('title').classList.add('home');$('start').textContent='가게 열기';
+ $('title').innerHTML='새해맞이<br><em>양털살롱</em>';$('title').classList.add('home');$('start').textContent='가게 열기';$('start').hidden=false;
  $('hero').hidden=false;$('screen').hidden=false;seen=false;intro();
 }
 $('home').onclick=goHome;
+$('back').onclick=goHome;
+/* 첫 화면의 RANKING: 등록 없이 랭킹만 본다 */
+$('toRank').onclick=async()=>{
+ const now=++round;
+ $('title').classList.remove('home');$('title').textContent='RANKING';
+ ['hero','deco','start'].forEach(id=>$(id).hidden=true);
+ $('back').hidden=false;$('desc').hidden=false;$('desc').textContent='불러오는 중...';
+ let list,total,title='전체 랭킹';
+ try{const {f,col}=await connect();list=await topTen();total=(await within(f.getCount(col))).data().count;}
+ catch(err){console.warn(err);list=local;total=local.length;title='이 기기의 랭킹 (서버 연결 안 됨)';}
+ if(now!==round)return;
+ $('desc').hidden=list.length>0;$('desc').textContent='아직 등록된 양이 없어요.';
+ if(list.length)showRank(list,title+' · 총 '+total.toLocaleString()+'명 참여');
+};
 $('skipMirror').onclick=()=>{if(mirror)mirror.t=0;};
 function begin(){
  mirror=null;time=60;score=combo=served=won=leaving=0;bag=[];lastStyle=-1;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('controls').hidden=$('order').hidden=false;$('skipMirror').hidden=true;$('screen').hidden=true;newCustomer();hud();
