@@ -270,12 +270,12 @@ const doneBtn=document.createElement('button');doneBtn.className='big';doneBtn.i
 const mute=$('mute');mute.onclick=()=>{muted=!muted;if(bus)bus.gain.value=muted?0:.7;mute.textContent=muted?'소리 끔':'소리 켬'};
 function burst(x,y,c,n){if(calm)n=Math.ceil(n/4);for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*260,vy:-Math.random()*220,r:3+Math.random()*6,life:.9,c});}
 function pop(text,y,color,size=34,life=1){pops.push({text,y,color,size,life});}
-/* 컷팅과 색을 따로 채점한다. 화면에 보이는 그림끼리 비교하고, 경계선 근처 13px은 봐준다. */
+/* 컷팅과 색을 따로 채점한다. 화면에 보이는 그림끼리 비교하고, 경계선 근처 8px은 봐준다. */
 const pad=document.createElement('canvas');pad.width=380;pad.height=360;
 const pg=pad.getContext('2d',{willReadFrequently:true});
 function pixels(w){pg.clearRect(0,0,380,360);drawSheep(pg,w,'idle');return pg.getImageData(0,0,380,360).data;}
 const differ=(a,b,i,j=i)=>Math.abs(a[i]-b[j])+Math.abs(a[i+1]-b[j+1])+Math.abs(a[i+2]-b[j+2])+Math.abs(a[i+3]-b[j+3])>24;
-const EDGE=[[13,0],[0,13],[9,9],[9,-9]].flatMap(([x,y])=>[(y*380+x)*4,-(y*380+x)*4]);
+const EDGE=[[8,0],[0,8],[6,6],[6,-6]].flatMap(([x,y])=>[(y*380+x)*4,-(y*380+x)*4]);
 /* 어느 픽셀이 머리(0)·목(1)·몸통(2)·꼬리(3)인지 나타내는 지도 */
 const PARTS=['머리','목','몸통','꼬리'];
 let partMap=null;
@@ -318,7 +318,7 @@ function judge(now,goal){
   const both=ids.filter(i=>goal[i].on&&now[i].on),right=i=>now[i].c===goal[i].c;
   res.color[k]=mark(both.filter(i=>goal[i].c),both.filter(i=>!goal[i].c),right);
  });
- res.spots=area.filter((a,c)=>a>200&&miss[c]/a>.5).length; // 모양이 다른 칸 수
+ res.spots=area.filter((a,c)=>a>200&&miss[c]/a>.4).length; // 모양이 다른 칸 수
  return res;
 }
 let mirror=null;
@@ -351,10 +351,15 @@ doneBtn.onclick=()=>{
  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
  const marks=[r.cut,r.color].map(list=>list.filter(v=>v!==null)).filter(l=>l.length);
  // 틀린 부위가 하나라도 있으면 그만큼 상한을 낮춘다 (1곳 70점, 2곳 40점, 3곳 이상 10점)
- const wrong=PARTS.filter((_,k)=>[r.cut[k],r.color[k]].some(v=>v!==null&&v<65)).length;
- const spotLimit=r.spots<3?100:r.spots<5?70:r.spots<7?50:20; // 위치가 어긋난 칸이 많을수록 상한이 낮다
+ const wrong=PARTS.filter((_,k)=>[r.cut[k],r.color[k]].some(v=>v!==null&&v<76)).length;
+ let spotLimit=r.spots<3?100:r.spots<4?80:r.spots<6?60:r.spots<8?40:20;
+ if(wrong<=1)spotLimit=Math.max(spotLimit,70); // 위치가 어긋난 칸이 많을수록 상한이 낮다
  const untouched=wool.every(p=>p.on&&!p.c);
- const base=untouched&&order.wool.some(p=>!p.on||p.c)?0:marks.length?Math.min(Math.round(avg(marks.map(l=>avg(l.map(tier))))),Math.max(10,100-30*wrong),spotLimit):100;
+ // 해야 할 부위를 통째로 안 했으면 크게 낮춘다 (1곳 40점, 2곳 이상 20점)
+ const skipped=['tuft','mane','body','tail'].filter(z=>{const need=order.wool.filter(p=>p.z===z&&(!p.on||p.c)).length;
+  return need>0&&wool.every(p=>p.z!==z||(p.on&&!p.c));}).length;
+ const skipLimit=skipped===0?100:skipped===1?40:20;
+ const base=untouched&&order.wool.some(p=>!p.on||p.c)?0:marks.length?Math.min(Math.round(avg(marks.map(l=>avg(l.map(tier))))),Math.max(10,100-30*wrong),spotLimit,skipLimit):100;
  served++;leaving=1;
  let gain=base,title=base>=90?'완벽해요!':base>=70?'좋아요!':base>=40?'아쉬워요':'다시 도전!';
  if(base>=80){
