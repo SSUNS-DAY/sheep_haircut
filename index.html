@@ -104,6 +104,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <canvas id="makeCanvas" width="760" height="520" aria-label="문질러서 내 양 꾸미기"></canvas>
   <div id="palette"></div>
   <form id="nameForm"><label for="name" class="sr">이름</label><input id="name" maxlength="8" placeholder="이름 (8자까지)" autocomplete="off"><button id="save">랭킹 등록</button></form>
+  <p id="nameMsg" role="alert" style="margin:4px 0 0;min-height:1.4em;font-size:14px;color:#e0245e"></p>
  </div>
  <canvas id="party" width="780" height="1400" hidden></canvas>
  <div id="screen" class="overlay">
@@ -417,7 +418,7 @@ function showRank(list,title,mine,me,place){
    if(no_>3){sheepOn(pic,decode(r.sheep),.29,-4,-25);return;}
    sheepOn(pic,decode(r.sheep),.26,0,-10);const cg=pic.getContext('2d');cg.setTransform(1,0,0,1,0,0);drawCrown(cg,no_,24,22,28);};
   if(lazy&&no_>10)lazy.observe(pic);else pic.paint();
-  who.className='who';who.textContent=r.name;pts.textContent=r.score+'점';li.append(no,pic,who,pts);return li;};
+  who.className='who';who.textContent=badName(r.name)?'***':r.name;pts.textContent=r.score+'점';li.append(no,pic,who,pts);return li;};
  let found=false;
  const rows=list.map((r,i)=>{const isMe=!!mine&&(r===mine||r.id===mine);found=found||isMe;return row(r,i+1,isMe);});
  if(me&&!found)rows.push(row(me,place,true));              // 목록 밖 순위면 끝에 내 줄을 붙인다
@@ -511,10 +512,25 @@ mc.onpointerdown=e=>{mc.setPointerCapture(e.pointerId);stroke=null;touch(e);};
 mc.onpointermove=e=>{if(stroke)touch(e);};
 mc.onpointerup=mc.onpointercancel=()=>{stroke=null;};
 $('openMaker').onclick=()=>{mine=makeWool();setBrush(-1);drawMine();$('save').disabled=false;$('screen').hidden=true;$('maker').hidden=false;
- $('name').value='';try{localStorage.removeItem('sheepName')}catch(e){}};
+ $('name').value='';$('nameMsg').textContent='';try{localStorage.removeItem('sheepName')}catch(e){}};
+/* 랭킹 이름의 욕설·성적 표현 걸러내기. 띄어쓰기·숫자·기호를 끼워 넣어도 잡는다 */
+const BAD=('시발 씨발 씨빨 씨팔 시팔 씨바 쓰발 씹 씨8 18놈 18년 ㅅㅂ ㅆㅂ ㅄ ㅂㅅ 병신 븅신 빙신 ㅈㄹ 지랄 좆 좇 존나 졸라 ㅈㄴ ㅈ같 '+
+ '개새 개색 개세끼 새끼야 ㅅㄲ 썅 쌍놈 쌍년 개년 개놈 미친놈 미친년 ㅁㅊ 또라이 닥쳐 꺼져 뒤져 뒈져 죽어 느금 니애미 니애비 니엄마 엠창 애미 애비 ㄴㄱㅁ 호로 후레 '+
+ '섹스 쎅스 색스 섹시 쎅 야동 야설 포르노 자지 보지 잠지 불알 부랄 고추털 음경 음부 음란 성기 성교 성관계 유두 젖꼭지 젖탱 빨통 빠구리 떡치 따먹 강간 겁탈 성폭 변태 창녀 창놈 걸레년 매춘 원조교제 '+
+ '자위 딸딸이 딸치 오르가 사정액 정액 콘돔 발기 꼴려 꼴린 조건만남 '+
+ 'fuck fuk shit bitch sex porn dick cock pussy penis vagina boob nude rape cunt whore slut asshole nigger').split(' ');
+const OK=/새끼(양|손|발)|시발점|해보지|바라보지|자지러|애비뉴|grape/g;
+function badName(name){
+ const low=String(name).normalize('NFC').toLowerCase().replace(OK,'');
+ const forms=[low.replace(/[\s._\-*~!@#$%^&()+=|\\\/,?:;'"`<>\[\]{}]/g,''),low.replace(/[^가-힣ㄱ-ㅎa-z]/g,'')];
+ return forms.some(f=>BAD.some(w=>f.includes(w)));
+}
+$('name').addEventListener('input',()=>{$('nameMsg').textContent='';});
 $('nameForm').onsubmit=async e=>{
  e.preventDefault();
- if($('save').disabled)return;$('save').disabled=true;$('save').textContent='등록 중...';
+ if($('save').disabled)return;
+ if(badName($('name').value)){$('nameMsg').textContent='욕설이나 성적인 표현은 이름에 쓸 수 없어요.';$('name').select();return;}
+ $('save').disabled=true;$('save').textContent='등록 중...';
  const now=round,me={name:$('name').value.trim().slice(0,8)||'익명',score,sheep:encode(mine)};
  $('name').blur();
  let list,place,total,title='전체 랭킹',id;
