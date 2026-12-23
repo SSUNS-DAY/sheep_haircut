@@ -190,6 +190,17 @@ let ac,muted=false;
 function tone(f,dur,type='triangle',v=.15,when=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);}
 let noise,lastSnip=0;
 function snip(){if(!ac||muted||ac.currentTime-lastSnip<.055)return;lastSnip=ac.currentTime;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.playbackRate.value=.8+Math.random()*.6;f.type='highpass';f.frequency.value=2500;g.gain.value=.25;s.connect(f).connect(g).connect(ac.destination);s.start();}
+/* 박수: 짧은 '짝' 소리를 여러 사람이 치는 것처럼 겹친다 (약 3초) */
+function applause(){
+ if(!ac||muted)return;
+ const out=ac.createGain(),t=ac.currentTime+.05;out.gain.value=.8;out.connect(ac.destination);
+ for(let i=0;i<220;i++){
+  const at=Math.random()*2.8,swell=Math.min(1,at/.25)*Math.min(1,(2.9-at)/1.1); // 점점 커졌다가 잦아든다
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  src.buffer=noise;src.playbackRate.value=.7+Math.random()*.7;f.type='bandpass';f.frequency.value=900+Math.random()*1800;f.Q.value=1.1;
+  g.gain.value=(.25+Math.random()*.45)*swell;src.connect(f).connect(g).connect(out);src.start(t+at);
+ }
+}
 function baa(){
  if(!ac||muted)return;
  // '메'(입을 다문 소리)에서 '애애애'로 열리고, 음높이와 세기가 함께 떨린다
@@ -492,6 +503,7 @@ function end(){
  const touched=w=>w.some(p=>!p.on||p.c);
  if(!touched(wool)){const mineLast=[...album].reverse().find(o=>touched(o.wool));if(mineLast)wool=mineLast.wool.map(p=>({...p}));}
  $('controls').hidden=$('order').hidden=true;$('skipMirror').hidden=false;
+ applause();
  mirror={t:4,mood:score>0?'happy':'idle',reveal:finish};
  [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.12,i*.11));
 }
