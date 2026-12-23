@@ -48,7 +48,9 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 .overlay h1{font-size:40px;font-weight:400;margin:0}
 .overlay p{margin:0;font-size:17px;line-height:1.6}
 #story p{font-size:20px;min-height:6.4em;word-break:keep-all}
-#skip{background:none;border:0;text-decoration:underline;font-size:15px;padding:8px}
+.nav{background:var(--panel);border-radius:12px;font-size:15px;padding:6px 16px;box-shadow:0 3px 0 var(--ink);flex:none}
+#home{font-size:13px;padding:3px 10px;box-shadow:none}
+#skipMirror{position:absolute;right:10px;bottom:10px;font-size:18px;padding:8px 20px}
 #nameForm{display:flex;gap:8px;justify-content:center;width:100%;max-width:300px}
 #name{font:inherit;font-size:17px;min-width:0;flex:1;border:3px solid var(--ink);border-radius:12px;padding:8px 10px;background:var(--panel);color:var(--ink);user-select:text;-webkit-user-select:text}
 #save{background:var(--sun);border-radius:12px;padding:0 14px;flex:none}
@@ -76,16 +78,16 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 .overlay .big{padding:0 36px;flex:none}
 </style>
 <div id="app">
- <div id="hud"><span id="time">60초</span><span id="combo"></span><span id="score">0점</span><button id="mute">소리 켬</button></div>
+ <div id="hud"><button id="home" class="nav">처음으로</button><span id="time">60초</span><span id="combo"></span><span id="score">0점</span><button id="mute">소리 켬</button></div>
  <div id="bar"><div id="fill"></div></div>
  <div id="order"><canvas id="mini" width="216" height="192"></canvas><div><b id="styleName">주문 대기</b><span id="styleHint">그림처럼 꾸며 주세요</span></div></div>
- <div id="stageWrap"><canvas id="stage"></canvas></div>
+ <div id="stageWrap"><canvas id="stage"></canvas><button id="skipMirror" class="nav" hidden>건너뛰기</button></div>
  <div id="controls"></div>
  <div id="story" class="overlay" hidden>
   <canvas id="storyArt" width="380" height="300" style="width:300px;max-width:100%"></canvas>
   <p id="storyText" aria-live="polite"></p>
   <button class="big" id="next">다음</button>
-  <button id="skip">건너뛰기</button>
+  <button id="skip" class="nav">건너뛰기</button>
  </div>
  <div id="maker" class="overlay" hidden>
   <h2>내 양 만들기</h2>
@@ -104,6 +106,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <div id="rankBox" hidden><b id="rankTitle">전체 랭킹</b><ol id="rank"></ol></div>
   <div id="wall"></div>
   <button class="big" id="start">가게 열기</button>
+  <button class="nav" id="homeResult" hidden>처음으로</button>
   <button class="big" id="share" style="background:var(--sun)" hidden>점수 자랑하기</button>
   <p id="shareMsg" aria-live="polite" style="font-size:14px;user-select:text;-webkit-user-select:text"></p>
  </div>
@@ -422,10 +425,13 @@ $('nameForm').onsubmit=async e=>{
 };
 function end(){
  running=false;last=pointer=null;pops=[];parts=[];
+ $('controls').hidden=$('order').hidden=true;$('skipMirror').hidden=false;
  mirror={t:4,mood:score>0?'happy':'idle',reveal:finish};
  [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.12,i*.11));
 }
 function finish(){
+ $('controls').hidden=$('order').hidden=false;$('skipMirror').hidden=true;
+ $('homeResult').hidden=false;
  let best=0;try{best=+localStorage.getItem('sheepBest')||0}catch(e){}
  const rec=score>best;if(rec){best=score;try{localStorage.setItem('sheepBest',score)}catch(e){}}
  $('title').textContent=rec&&score?'신기록!':'영업 끝!';$('hero').hidden=true;
@@ -442,8 +448,18 @@ $('share').onclick=async()=>{
  try{await navigator.clipboard.writeText(text+' '+URL_GAME);$('shareMsg').textContent='복사했어요! 붙여넣어 보내세요.';}
  catch(e){$('shareMsg').textContent=text+' '+URL_GAME;}
 };
+function goHome(){
+ round++;running=false;mirror=null;leaving=0;pops=[];parts=[];last=pointer=null;
+ $('controls').hidden=$('order').hidden=false;
+ ['skipMirror','story','maker','openMaker','myCard','rankBox','share','homeResult','desc'].forEach(id=>$(id).hidden=true);
+ $('wall').replaceChildren();$('shareMsg').textContent='';
+ $('title').textContent='2027 양털미용실';$('start').textContent='가게 열기';
+ $('hero').hidden=false;$('screen').hidden=false;seen=false;intro();
+}
+$('home').onclick=$('homeResult').onclick=goHome;
+$('skipMirror').onclick=()=>{if(mirror)mirror.t=0;};
 function begin(){
- mirror=null;time=60;score=combo=served=won=leaving=0;bag=[];lastStyle=-1;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('screen').hidden=true;newCustomer();hud();
+ mirror=null;time=60;score=combo=served=won=leaving=0;bag=[];lastStyle=-1;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('controls').hidden=$('order').hidden=false;$('skipMirror').hidden=true;$('screen').hidden=true;newCustomer();hud();
 }
 const STORY=[
  ['2027년 새해가 코앞!<br>다가오는 해는 바로<br>붉은 양의 해예요.','happy'],
