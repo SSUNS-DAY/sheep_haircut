@@ -691,6 +691,20 @@ function intro(){
  requestAnimationFrame(step);
 }
 initAudio();startBgm();intro();
+/* 배포 주소에서는 저장돼 있던 옛 화면이면 최신 파일을 받아 한 번 새로고침한다 */
+(async()=>{
+ if(!location.hostname.endsWith('.github.io'))return;
+ try{
+  const url=location.href.split('#')[0];
+  const old=await(await fetch(url,{cache:'force-cache'})).text();
+  const res=await fetch(url,{cache:'reload'});if(!res.ok)return;
+  const now=await res.text();
+  if(old===now||$('screen').hidden||!$('story').hidden)return;       // 최신이거나 이미 게임을 시작함
+  if(sessionStorage.getItem('sheepReload')===String(now.length))return; // 반복 새로고침 방지
+  sessionStorage.setItem('sheepReload',String(now.length));
+  location.reload();
+ }catch(e){}
+})();
 /* 자동 재생이 막힌 브라우저에서는 화면을 처음 누르는 순간 BGM이 시작된다 */
 ['pointerdown','touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>{initAudio();startBgm();},{capture:true}));
 paintMini(mg,{wool:makeWool()});setTool(-2);requestAnimationFrame(frame);
