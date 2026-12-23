@@ -8,7 +8,7 @@
 <meta property="og:title" content="2027 양털미용실 🐑">
 <meta property="og:description" content="새해를 맞아 찾아온 양들을 60초 안에 꾸며 주세요!">
 <meta property="og:url" content="https://ssuns-day.github.io/sheep_haircut/">
-<meta property="og:image" content="https://ssuns-day.github.io/sheep_haircut/og.png?v=2">
+<meta property="og:image" content="https://ssuns-day.github.io/sheep_haircut/og.png?v=4">
 <style>body{margin:0}</style>
 </head>
 <body>
@@ -46,6 +46,10 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #done{width:100%}
 .overlay{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center;overflow:auto;padding:16px;z-index:2}
 .overlay h1{font-size:40px;font-weight:400;margin:0}
+.overlay>*{position:relative;z-index:1}
+.overlay>#deco{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.overlay h1.home{font-size:36px;line-height:1.15;text-shadow:3px 3px 0 #fff;margin-top:40px}
+.overlay h1.home em{display:block;font-style:normal;font-size:62px;color:#e0245e;text-shadow:-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff,0 7px 0 #ffc94d}
 .overlay p{margin:0;font-size:17px;line-height:1.6}
 #story p{font-size:20px;min-height:6.4em;word-break:keep-all}
 .nav{background:var(--panel);border-radius:12px;font-size:15px;padding:6px 16px;box-shadow:0 3px 0 var(--ink);flex:none}
@@ -59,7 +63,11 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #rank{list-style:none;margin:6px 0 0;padding:0;font-variant-numeric:tabular-nums}
 #rank li{display:flex;gap:10px;padding:3px 6px;border-radius:8px}
 #rank li .who{flex:1;text-align:left}
-#rank li.me{background:var(--sun)}
+#rank{position:relative;max-height:440px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#party{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#findMe{font-size:13px;padding:3px 12px;margin-top:6px}
+#rank li.top{background:#fff1a8;color:#3b2f4a}
+#rank li.me{box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
 #maker{gap:8px;justify-content:safe center}
 #maker h2{margin:0;font-weight:400;font-size:28px}
 #makeCanvas{width:100%;border:3px solid var(--ink);border-radius:16px;background:#fbe3ea;touch-action:none;cursor:crosshair;flex:none}
@@ -67,7 +75,6 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #palette button{width:44px;height:44px;border-radius:50%;padding:0;font-size:12px}
 #palette button[aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}
 #palette svg{width:26px;height:26px;display:block;margin:auto}
-#resetSheep,#cancelMaker{background:none;border:0;text-decoration:underline;font-size:15px;padding:4px}
 #myCard{display:flex;flex-direction:column;align-items:center;background:var(--panel);border:4px solid var(--sun);border-radius:18px;padding:10px;width:100%;max-width:300px;box-sizing:border-box;font-size:20px;flex:none}
 #myRank{font-size:34px;font-weight:400;color:#e0245e}
 #mySheep{width:220px;max-width:100%}
@@ -96,23 +103,22 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <h2>내 양 만들기</h2>
   <canvas id="makeCanvas" width="760" height="520" aria-label="문질러서 내 양 꾸미기"></canvas>
   <div id="palette"></div>
-  <button id="resetSheep">처음부터 다시</button>
   <form id="nameForm"><label for="name" class="sr">이름</label><input id="name" maxlength="8" placeholder="이름 (8자까지)" autocomplete="off"><button id="save">랭킹 등록</button></form>
-  <button id="cancelMaker">취소</button>
  </div>
+ <canvas id="party" width="780" height="1400" hidden></canvas>
  <div id="screen" class="overlay">
-  <h1 id="title">2027 양털미용실</h1>
+  <canvas id="deco" width="780" height="1400" aria-hidden="true"></canvas>
+  <h1 id="title" class="home">새해맞이<br><em>양털살롱</em></h1>
   <canvas id="hero" width="360" height="320" style="width:220px;max-width:100%"></canvas>
   <p id="desc" hidden></p>
-  <button class="big" id="openMaker" style="background:var(--mint);color:#fff" hidden>내 양 만들고 랭킹 등록</button>
-  <div id="myCard" hidden><b id="myRank" aria-live="polite"></b><canvas id="mySheep" width="380" height="260"></canvas><span id="myName"></span></div>
-  <button class="big" id="saveImg" style="background:var(--panel)" hidden>이미지 저장</button>
-  <div id="imgBox" hidden><img id="shot" alt="내 양과 랭킹 카드"><p>저장이 안 되면 그림을 길게 눌러 저장하세요.</p></div>
-  <div id="rankBox" hidden><b id="rankTitle">전체 랭킹</b><ol id="rank"></ol></div>
+  <div id="myCard" hidden><b id="myRank" aria-live="polite"></b><canvas id="mySheep" width="380" height="290"></canvas><span id="myName"></span></div>
+  <div id="rankBox" hidden><b id="rankTitle">전체 랭킹</b><ol id="rank"></ol><button id="findMe" class="nav" hidden>내 등수 확인하기</button></div>
   <div id="wall"></div>
+  <button class="big" id="openMaker" style="background:var(--mint);color:#fff" hidden>내 양 만들고 랭킹 등록</button>
+  <button class="big" id="saveImg" style="background:var(--mint);color:#fff" hidden>이미지 저장하기</button>
   <button class="big" id="start">가게 열기</button>
-  <button class="nav" id="homeResult" hidden>처음으로</button>
-  <button class="big" id="share" style="background:var(--sun)" hidden>점수 자랑하기</button>
+  <button class="big" id="share" style="background:var(--sun)" hidden>링크 공유하기</button>
+  <div id="imgBox" hidden><img id="shot" alt="내 양과 랭킹 카드"><p>저장이 안 되면 그림을 길게 눌러 저장하세요.</p></div>
   <p id="shareMsg" aria-live="polite" style="font-size:14px;user-select:text;-webkit-user-select:text"></p>
  </div>
 </div>
@@ -189,11 +195,11 @@ function drawHand(g,paint){
 let ac,muted=false;
 function tone(f,dur,type='triangle',v=.15,when=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);}
 let noise,lastSnip=0;
-function snip(){if(!ac||muted||ac.currentTime-lastSnip<.055)return;lastSnip=ac.currentTime;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.playbackRate.value=.8+Math.random()*.6;f.type='highpass';f.frequency.value=2500;g.gain.value=.25;s.connect(f).connect(g).connect(ac.destination);s.start();}
+function snip(vol=.25){if(!ac||muted||ac.currentTime-lastSnip<.055)return;lastSnip=ac.currentTime;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.playbackRate.value=.8+Math.random()*.6;f.type='highpass';f.frequency.value=2500;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start();}
 /* 박수: 짧은 '짝' 소리를 여러 사람이 치는 것처럼 겹친다 (약 3초) */
 function applause(){
  if(!ac||muted)return;
- const out=ac.createGain(),t=ac.currentTime+.05;out.gain.value=.8;out.connect(ac.destination);
+ const out=ac.createGain(),t=ac.currentTime+.05;out.gain.value=1.1;out.connect(ac.destination);
  for(let i=0;i<220;i++){
   const at=Math.random()*2.8,swell=Math.min(1,at/.25)*Math.min(1,(2.9-at)/1.1); // 점점 커졌다가 잦아든다
   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
@@ -293,10 +299,18 @@ function drawMirror(g,time){
  box(330,190,30,110,14,'#e0526f',4);
  g.save();g.translate(184,128+(calm?0:Math.sin(time*3)*2));g.scale(.53,.53);drawSheep(g,wool,face,blink);g.restore();
  box(212,292,148,30,14,'#ff6f91',4);box(276,322,18,28,3,'#aeb9c6',3);box(244,348,82,12,6,'#aeb9c6',3);
+ const t=calm?0:time;
+ [[176,110,9],[20,90,8],[196,196,13],[352,178,10],[368,262,12],[192,272,9],[272,172,11],[330,160,7],[222,160,8],[120,82,7]].forEach(([x,y,size],n)=>{
+  const r=size*(.35+.65*Math.abs(Math.sin(t*4+n*1.7)));g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x,y,x+r,y);g.quadraticCurveTo(x,y,x,y+r);g.quadraticCurveTo(x,y,x-r,y);g.quadraticCurveTo(x,y,x,y-r);
+  g.fillStyle=n%2?'#fff':'#ffd54a';g.fill();g.lineWidth=1.5;g.strokeStyle='rgba(224,150,20,.7)';g.stroke();});
+ const colors=['#ff6f91','#ffc94d','#2f9e8f','#5aa9e6','#9b6fd8','#ff8a4c'];
+ for(let n=0;n<110;n++){
+  const speed=75+(n*29)%70,y=((n*83+t*speed)%640)-120,x=(n*137)%392-6+Math.sin(t*3+n)*9;
+  g.save();g.translate(x,y);g.rotate(t*(2+n%4)+n);g.scale(1,.35+.65*Math.abs(Math.cos(t*5+n)));g.fillStyle=colors[n%6];g.fillRect(-4,-6,8,12);g.restore();
+ }
  g.textAlign='center';g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=8;
  g.font='40px Jua, sans-serif';g.strokeText(score+'점',272,140);g.fillStyle='#e0245e';g.fillText(score+'점',272,140);
  g.font='20px Jua, sans-serif';g.fillStyle=ink;g.strokeText('최종 점수',272,104);g.fillText('최종 점수',272,104);
- if(face==='happy'){g.fillStyle='#fff';[[176,110],[196,160],[20,90]].forEach(([x,y],n)=>{const r=5+Math.abs(Math.sin(time*5+n*2))*7;g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x,y,x+r,y);g.quadraticCurveTo(x,y,x,y+r);g.quadraticCurveTo(x,y,x-r,y);g.quadraticCurveTo(x,y,x,y-r);g.fill();});}
 }
 /* 정확도 단계별 점수(100점 만점). 해야 할 일이 있는 항목끼리 평균을 낸다. */
 /* 채점: 주문 그림과 내 양이 얼마나 겹치는지 픽셀로 본다(0~100).
@@ -334,13 +348,15 @@ function grade(now,goal){
  }
  const limit=Math.min(wrong===0?100:wrong===1?80:wrong===2?60:40,skipped===0?100:skipped===1?50:20);
  const points=q>=95?100:q>=89?90:q>=82?80:q>=70?70:q>=44?50:q>=25?30:0;
- return Math.min(points,limit);
+ // 깎을 곳이 있는 주문에서 컷팅을 제대로 했으면, 색을 안 칠했어도 50점은 준다
+ const cutDone=goal.some(p=>!p.on)&&r.cut!==null&&r.cut>=89;
+ return Math.max(Math.min(points,limit),cutDone?50:0);
 }
 doneBtn.onclick=()=>{
  if(!running||leaving)return;
  const base=grade(wool,order.wool);
  served++;leaving=1;
- let gain=base,title=base>=90?'완벽해요!':base>=70?'좋아요!':base>=40?'아쉬워요':'다시 도전!';
+ let gain=base,title=base>=100?'완벽해요!':base>=90?'아주 훌륭해요!':base>=80?'좋아요!':base>=70?'조금만 더!':base>=40?'아쉬워요':'다시 도전!';
  if(base>=80){
   combo++;won++;gain=Math.round(base*(1+(combo-1)*.25));mood='happy';
   [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.14,i*.07));
@@ -381,7 +397,7 @@ function connect(){
  return cloud;
 }
 async function topTen(){
- const {f,col}=await connect(),snap=await within(f.getDocs(f.query(col,f.orderBy('score','desc'),f.limit(10))));
+ const {f,col}=await connect(),snap=await within(f.getDocs(f.query(col,f.orderBy('score','desc'),f.limit(500))));
  return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
 let local=[];try{const r=JSON.parse(localStorage.getItem('sheepRank'));if(Array.isArray(r))local=r}catch(e){}
@@ -390,16 +406,40 @@ let round=0;
 const encode=w=>w.map(p=>p.on?p.c:'x').join('');
 function decode(str){const w=makeWool();if(typeof str==='string')w.forEach((p,i)=>{const ch=str[i];if(ch==='x')p.on=false;else if(DYES[+ch])p.c=+ch;});return w;}
 function sheepOn(canvas,w,scale,tx,ty){const g=canvas.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(scale,0,0,scale,tx,ty);drawSheep(g,w,'happy');}
-function showRank(list,title,mine){
+/* 목록은 10줄 높이로 보이고 밀어서 더 본다. 양 그림은 화면에 가까워질 때 그린다 */
+const lazy='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){lazy.unobserve(e.target);e.target.paint();}}),{rootMargin:'200px'}):null;
+function showRank(list,title,mine,me,place){
  $('rankBox').hidden=false;$('rankTitle').textContent=title;
- $('rank').replaceChildren(...list.map((r,i)=>{const li=document.createElement('li');if(mine&&(r===mine||r.id===mine))li.className='me';
+ const row=(r,no_,isMe)=>{const li=document.createElement('li');
   const no=document.createElement('span'),pic=document.createElement('canvas'),who=document.createElement('span'),pts=document.createElement('span');
-  no.textContent=i+1+'위';pic.width=104;pic.height=76;sheepOn(pic,decode(r.sheep),.29,-4,-25);who.className='who';who.textContent=r.name;pts.textContent=r.score+'점';
-  li.append(no,pic,who,pts);return li;}));
- if(!list.length)$('rank').textContent='첫 번째 기록의 주인공이 되어 보세요!';
+  if(isMe)li.classList.add('me');if(no_<=3)li.classList.add('top');
+  no.textContent=no_+'위';pic.width=104;pic.height=76;pic.paint=()=>{
+   if(no_>3){sheepOn(pic,decode(r.sheep),.29,-4,-25);return;}
+   sheepOn(pic,decode(r.sheep),.26,0,-10);const cg=pic.getContext('2d');cg.setTransform(1,0,0,1,0,0);drawCrown(cg,no_,24,22,28);};
+  if(lazy&&no_>10)lazy.observe(pic);else pic.paint();
+  who.className='who';who.textContent=r.name;pts.textContent=r.score+'점';li.append(no,pic,who,pts);return li;};
+ let found=false;
+ const rows=list.map((r,i)=>{const isMe=!!mine&&(r===mine||r.id===mine);found=found||isMe;return row(r,i+1,isMe);});
+ if(me&&!found)rows.push(row(me,place,true));              // 목록 밖 순위면 끝에 내 줄을 붙인다
+ $('rank').replaceChildren(...rows);$('rank').scrollTop=0;
+ $('findMe').hidden=!$('rank').querySelector('li.me');
+ if(!rows.length)$('rank').textContent='첫 번째 기록의 주인공이 되어 보세요!';
 }
+$('findMe').onclick=()=>{const ol=$('rank'),li=ol.querySelector('li.me');if(!li)return;
+ $('rankBox').scrollIntoView({block:'center'});ol.scrollTo({top:li.offsetTop-(ol.clientHeight-li.offsetHeight)/2,behavior:calm?'auto':'smooth'});};
 /* 내 등수와 내 양만 담은 그림을 만들어 둔다 */
 let card=null;
+/* 1등 금, 2등 은, 3등 동 왕관. (x, y)는 왕관 아래쪽 가운데 */
+const CROWNS=['#ffcf33','#cfd8e3','#d08a4e'];
+function drawCrown(g,place,x,y,w){
+ const c=CROWNS[place-1];if(!c)return;const h=w*.62;
+ g.save();g.translate(x,y);g.beginPath();g.moveTo(-w/2,0);
+ g.lineTo(-w/2,-h*.8);g.lineTo(-w*.22,-h*.42);g.lineTo(0,-h);g.lineTo(w*.22,-h*.42);g.lineTo(w/2,-h*.8);g.lineTo(w/2,0);g.closePath();
+ g.fillStyle=c;g.fill();g.lineJoin='round';g.lineWidth=w*.055;g.strokeStyle='#3b2f4a';g.stroke();
+ [[-w/2,-h*.8],[0,-h],[w/2,-h*.8]].forEach(([px,py])=>{g.beginPath();g.arc(px,py,w*.075,0,7);g.fill();g.stroke();});
+ [['#e0526f',0],['#4d8fe0',-w*.26],['#4d8fe0',w*.26]].forEach(([jc,px])=>{g.beginPath();g.arc(px,-h*.2,w*.06,0,7);g.fillStyle=jc;g.fill();});
+ g.restore();
+}
 function makeCard(place,me){
  const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),ink='#3b2f4a';
  const box=(x,y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);};
@@ -408,7 +448,8 @@ function makeCard(place,me){
  g.textAlign='center';const font=n=>g.font=n+'px Jua, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
  g.fillStyle=ink;font(64);g.fillText('2027 양털미용실',540,200);
  g.fillStyle='#e0245e';font(150);g.fillText('나는 '+place+'등!',540,400);
- const pic=document.createElement('canvas');pic.width=900;pic.height=620;sheepOn(pic,decode(me.sheep),2.4,-6,-219);g.drawImage(pic,90,440);
+ const pic=document.createElement('canvas');pic.width=900;pic.height=620;sheepOn(pic,decode(me.sheep),2.1,17,-99);
+ {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,440);
  g.fillStyle=ink;font(80);g.fillText(me.name+' · '+me.score+'점',540,1180);
  return c;
 }
@@ -423,17 +464,32 @@ $('saveImg').onclick=async()=>{
  }
  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
 };
+/* 1~3등 축하: 반짝이는 색종이 */
+let partyRun=0;
+function celebrate(){
+ const run=++partyRun,c=$('party'),g=c.getContext('2d'),t0=performance.now(),life=calm?1.5:5;
+ const colors=['#ffd54a','#ffb300','#fff3b0','#ff6f91','#5aa9e6','#9b6fd8','#2f9e8f','#cfd8e3'];
+ c.hidden=false;
+ const step=now=>{
+  const t=calm?1:(now-t0)/1000;
+  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,390,700);
+  if(run!==partyRun||$('myCard').hidden||$('screen').hidden||(now-t0)/1000>life){if(run===partyRun)c.hidden=true;return;}
+  g.globalAlpha=Math.min(1,Math.max(0,(life-(now-t0)/1000)/1.2));
+  for(let n=0;n<130;n++){
+   const x=(n*137)%400-5+Math.sin(t*2.5+n)*14,y=-20-((n*61)%520)+t*(170+(n*29)%130);
+   if(y<-20||y>720)continue;
+   g.save();g.translate(x,y);g.rotate(t*(3+n%4)+n);g.scale(1,.25+.75*Math.abs(Math.cos(t*7+n)));
+   g.fillStyle=Math.sin(t*14+n*3)>.82?'#ffffff':colors[n%colors.length];g.fillRect(-4,-7,8,14);g.restore();
+  }
+  g.globalAlpha=1;requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
+}
 function showMine(place,me){
  card=makeCard(place,me);$('saveImg').hidden=false;$('imgBox').hidden=true;
  $('myCard').hidden=false;$('myRank').textContent='나는 '+place+'등!';$('myName').textContent=me.name+' · '+me.score+'점';
- sheepOn($('mySheep'),decode(me.sheep),1,-3,-88);
-}
-async function loadRank(){
- const now=round;showRank([],'전체 랭킹');$('rank').textContent='불러오는 중...';
- let list,title='전체 랭킹';
- try{list=await topTen();}catch(e){console.warn(e);list=local;title='이 기기의 랭킹 (서버 연결 안 됨)';}
- if(now!==round||!$('myCard').hidden)return;
- showRank(list,title);
+ sheepOn($('mySheep'),decode(me.sheep),1,-3,-55);
+ const mg=$('mySheep').getContext('2d');mg.setTransform(1,0,0,1,0,0);drawCrown(mg,place,89,66,72);
 }
 /* 내 양 꾸미기 */
 let mine=makeWool(),brush=-1,stroke=null;
@@ -455,14 +511,11 @@ mc.onpointerdown=e=>{mc.setPointerCapture(e.pointerId);stroke=null;touch(e);};
 mc.onpointermove=e=>{if(stroke)touch(e);};
 mc.onpointerup=mc.onpointercancel=()=>{stroke=null;};
 $('openMaker').onclick=()=>{mine=makeWool();setBrush(-1);drawMine();$('save').disabled=false;$('screen').hidden=true;$('maker').hidden=false;
- try{$('name').value=localStorage.getItem('sheepName')||''}catch(e){}};
-$('resetSheep').onclick=()=>{mine=makeWool();drawMine();};
-$('cancelMaker').onclick=()=>{$('maker').hidden=true;$('screen').hidden=false;};
+ $('name').value='';try{localStorage.removeItem('sheepName')}catch(e){}};
 $('nameForm').onsubmit=async e=>{
  e.preventDefault();
  if($('save').disabled)return;$('save').disabled=true;$('save').textContent='등록 중...';
  const now=round,me={name:$('name').value.trim().slice(0,8)||'익명',score,sheep:encode(mine)};
- try{localStorage.setItem('sheepName',me.name)}catch(err){}
  $('name').blur();
  let list,place,title='전체 랭킹',id;
  try{
@@ -474,14 +527,15 @@ $('nameForm').onsubmit=async e=>{
   list=await topTen();
   place=(await within(f.getCount(f.query(col,f.where('score','>',me.score))))).data().count+1;
  }catch(err){
-  console.warn(err);local=[...local,me].sort((a,b)=>b.score-a.score);place=local.indexOf(me)+1;local=local.slice(0,10);
+  console.warn(err);local=[...local,me].sort((a,b)=>b.score-a.score);place=local.indexOf(me)+1;local=local.slice(0,500);
   try{localStorage.setItem('sheepRank',JSON.stringify(local))}catch(x){}
   list=local;id=me;title='이 기기의 랭킹 (서버 연결 안 됨)';
  }
  $('save').textContent='랭킹 등록';
  if(now!==round)return;
  $('maker').hidden=true;$('screen').hidden=false;$('openMaker').hidden=true;$('wall').hidden=true;
- showMine(place,me);showRank(list,title,id);$('myCard').scrollIntoView({block:'center'});
+ showMine(place,me);showRank(list,title,id,me,place);$('myCard').scrollIntoView({block:'center'});
+ if(place<=3)celebrate();
 };
 function end(){
  running=false;last=pointer=null;pops=[];parts=[];
@@ -494,15 +548,14 @@ function end(){
 }
 function finish(){
  $('controls').hidden=$('order').hidden=false;$('skipMirror').hidden=true;
- $('homeResult').hidden=false;
  let best=0;try{best=+localStorage.getItem('sheepBest')||0}catch(e){}
  const rec=score>best;if(rec){best=score;try{localStorage.setItem('sheepBest',score)}catch(e){}}
- $('title').textContent=rec&&score?'신기록!':'영업 끝!';$('hero').hidden=true;
+ $('title').classList.remove('home');$('deco').hidden=true;$('title').textContent=rec&&score?'신기록!':'영업 끝!';$('hero').hidden=true;
  $('desc').hidden=false;$('desc').innerHTML=score+'점 · 손님 '+served+'마리<br>최고 기록 '+best+'점';
  $('wall').replaceChildren(...album.slice(-9).map(o=>{const c=document.createElement('canvas');c.width=216;c.height=192;paintMini(c.getContext('2d'),o);return c;}));
  $('start').textContent='한 번 더';
- $('myCard').hidden=$('saveImg').hidden=$('imgBox').hidden=true;$('wall').hidden=false;$('openMaker').hidden=!(score>0);
- loadRank();$('share').hidden=false;$('shareMsg').textContent='';$('screen').hidden=false;
+ $('myCard').hidden=$('saveImg').hidden=$('imgBox').hidden=true;$('wall').hidden=false;$('openMaker').hidden=false;
+ $('rankBox').hidden=true;$('share').hidden=false;$('shareMsg').textContent='';$('screen').hidden=false;
 }
 const URL_GAME='https://ssuns-day.github.io/sheep_haircut/';
 $('share').onclick=async()=>{
@@ -514,12 +567,12 @@ $('share').onclick=async()=>{
 function goHome(){
  round++;running=false;mirror=null;leaving=0;pops=[];parts=[];last=pointer=null;
  $('controls').hidden=$('order').hidden=false;
- ['skipMirror','story','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','homeResult','desc'].forEach(id=>$(id).hidden=true);
+ ['skipMirror','story','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
  $('wall').replaceChildren();$('shareMsg').textContent='';
- $('title').textContent='2027 양털미용실';$('start').textContent='가게 열기';
+ $('title').innerHTML='새해맞이<br><em>양털살롱</em>';$('title').classList.add('home');$('start').textContent='가게 열기';
  $('hero').hidden=false;$('screen').hidden=false;seen=false;intro();
 }
-$('home').onclick=$('homeResult').onclick=goHome;
+$('home').onclick=goHome;
 $('skipMirror').onclick=()=>{if(mirror)mirror.t=0;};
 function begin(){
  mirror=null;time=60;score=combo=served=won=leaving=0;bag=[];lastStyle=-1;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('controls').hidden=$('order').hidden=false;$('skipMirror').hidden=true;$('screen').hidden=true;newCustomer();hud();
@@ -541,7 +594,7 @@ function closeStory(){seen=true;$('story').hidden=true;begin();}
 $('next').onclick=()=>{if(++page<STORY.length){showPage();baa();}else closeStory();};
 $('skip').onclick=closeStory;
 $('start').onclick=()=>{
- try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate*.07,ac.sampleRate);const c=noise.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);}ac.resume();}catch(e){}
+ initAudio();
  startBgm();
  if(seen){begin();return;}
  page=0;$('screen').hidden=true;$('story').hidden=false;showPage();baa();
@@ -587,23 +640,59 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 const hg=$('hero').getContext('2d');
-function intro(){
- const w=makeWool(),spots=w.filter(p=>p.z==='body'&&p.x>240&&p.y<225),t0=performance.now();
+function initAudio(){
+ try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate*.07,ac.sampleRate);const c=noise.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);}ac.resume();}catch(e){}
+}
+let introRun=0;
+/* 첫 화면 꾸밈: 살롱 차양, 반짝이, 털 뭉치, 가위, 바닥 */
+let decoRun=0;
+function decorate(){
+ const run=++decoRun,c=$('deco'),g=c.getContext('2d'),ink='#3b2f4a';c.hidden=false;
+ const star=(x,y,r,col)=>{g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x,y,x+r,y);g.quadraticCurveTo(x,y,x,y+r);g.quadraticCurveTo(x,y,x-r,y);g.quadraticCurveTo(x,y,x,y-r);g.fillStyle=col;g.fill();};
  const step=now=>{
-  if($('screen').hidden||$('hero').hidden)return;
-  const t=calm?2:(now-t0)/1000,snips=Math.min(3,Math.floor(t/.45));
-  spots.forEach((p,i)=>{if(i<spots.length*snips/3){p.on=false;}});
-  hg.setTransform(1,0,0,1,0,0);hg.clearRect(0,0,360,320);drawSheep(hg,w,'happy');
-  if(t<1.8){const phase=(t%.45)/.45;
-   hg.save();hg.translate(250+snips*14,170+snips*10);hg.scale(1.8,1.8);drawScissors(hg,.05+Math.abs(Math.cos(phase*Math.PI))*.45);hg.restore();
-   if(snips){hg.fillStyle='#3b2f4a';hg.font='30px Jua, sans-serif';hg.fillText('철컥!',250,70+phase*-12);
-    for(let i=0;i<5;i++)dot(hg,235+i*22,150+phase*phase*120+(i%2)*14,7,'#fffaf0');}
-   requestAnimationFrame(step);
-  }
+  if(run!==decoRun)return;
+  if($('hero').hidden){c.hidden=true;return;}
+  const t=calm?0:now/1000;
+  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,390,700);
+  g.fillStyle='#d9b99b';g.fillRect(0,620,390,80);g.fillStyle=ink;g.fillRect(0,618,390,3);
+  for(let i=0;i<10;i++){const col=i%2?'#fffdf8':'#e8476a',x=i*39; // 차양
+   g.fillStyle=col;g.fillRect(x,0,39,48);g.beginPath();g.arc(x+19.5,48,19.5,0,Math.PI);g.fill();g.lineWidth=2.5;g.strokeStyle=ink;g.beginPath();g.arc(x+19.5,48,19.5,0,Math.PI);g.stroke();}
+  [[38,118,11],[352,132,14],[30,268,8],[360,286,9],[62,420,13],[334,398,10],[44,560,9],[350,548,13]].forEach(([x,y,r],n)=>star(x,y,r*(.55+.45*Math.abs(Math.sin(t*2.4+n*1.3))),n%2?'#ffc94d':'#ff8fab'));
+  if(!calm)requestAnimationFrame(step);
  };
  requestAnimationFrame(step);
 }
-intro();
+function intro(){
+ decorate();
+ const run=++introRun;
+ // 게임과 똑같이: 가위가 지나간 자리의 털이 깎여 살이 드러나고 털 조각이 흩어진다. 다 깎으면 다시 복슬복슬
+ const path=[[318,176],[196,176],[186,214],[316,216],[304,256],[176,256]],CUT=3.6,CYCLE=5.2;
+ const at=u=>{const k=Math.min(.999,u/CUT)*(path.length-1),n=Math.floor(k),f=k-n,[a,b]=[path[n],path[n+1]];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
+ let w=makeWool(),bits=[],start=performance.now(),prev=start,done=0;
+ const step=now=>{
+  if(run!==introRun||$('screen').hidden||$('hero').hidden)return;
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  let t=Math.max(0,(now-start)/1000);
+  if(t>CYCLE){w=makeWool();bits=[];start=now;done=t=0;}
+  if(calm)t=CUT;
+  // 지난 프레임부터 지금까지의 길을 촘촘히 따라가며 깎는다
+  for(let u=done;u<=Math.min(t,CUT);u+=.03){const [x,y]=at(u);
+   w.forEach(p=>{if(p.on&&p.z!=='tuft'&&p.z!=='mane'&&Math.hypot(p.x-x,p.y-y)<24){p.on=false;
+    if(!calm)for(let i=0;i<3;i++)bits.push({x:p.x,y:p.y,vx:(Math.random()-.5)*260,vy:-Math.random()*220,r:3+Math.random()*6,life:.9});}});}
+  done=Math.min(t,CUT);
+  hg.setTransform(1,0,0,1,0,0);hg.clearRect(0,0,360,320);drawSheep(hg,w,'happy');
+  bits=bits.filter(p=>(p.life-=dt)>0);
+  bits.forEach(p=>{p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;hg.globalAlpha=Math.min(1,p.life*2);
+   dot(hg,p.x,p.y,p.r+1.5,'#b9a48f');dot(hg,p.x,p.y,p.r,DYES[0].c);});hg.globalAlpha=1;
+  const [x,y]=at(t);
+  hg.save();hg.translate(x,y);drawScissors(hg,t<CUT?.12+Math.abs(Math.sin(now/1000*18))*.38:.38);hg.restore();
+  if(!calm)requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
+}
+initAudio();startBgm();intro();
+/* 자동 재생이 막힌 브라우저에서는 화면을 처음 누르는 순간 BGM이 시작된다 */
+['pointerdown','touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>{initAudio();startBgm();},{capture:true}));
 paintMini(mg,{wool:makeWool()});setTool(-2);requestAnimationFrame(frame);
 </script>
 
