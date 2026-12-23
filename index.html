@@ -347,7 +347,13 @@ function grade(now,goal){
   if(ids.filter(i=>now[i].on!==goal[i].on||(goal[i].on&&now[i].c!==goal[i].c)).length>ids.length/2)wrong++;
   if(ids.some(i=>!goal[i].on||goal[i].c)&&ids.every(i=>now[i].on&&!now[i].c))skipped++;
  }
- const limit=Math.min(wrong===0?100:wrong===1?80:wrong===2?60:40,skipped===0?100:skipped===1?50:20);
+ // 남겨야 할 털을 거의 다 밀어버리면 0점
+ const keep=goal.map((p,i)=>i).filter(i=>goal[i].on);
+ if(goal.some(p=>!p.on)&&keep.filter(i=>now[i].on).length<keep.length*.2)return 0;
+ // 몸통 털이 5분의 1 넘게 다르면 다른 모양으로 본다(하트↔조끼처럼 겹치는 스타일 구분)
+ const body=goal.map((p,i)=>i).filter(i=>goal[i].z==='body');
+ const off=body.filter(i=>now[i].on!==goal[i].on||(goal[i].on&&now[i].c!==goal[i].c)).length;
+ const limit=Math.min(wrong===0?100:wrong===1?80:wrong===2?60:40,skipped===0?100:skipped===1?50:20,off>body.length*.2?70:100);
  const points=q>=95?100:q>=89?90:q>=82?80:q>=70?70:q>=44?50:q>=25?30:0;
  // 깎을 곳이 있는 주문에서 컷팅을 제대로 했으면, 색을 안 칠했어도 50점은 준다
  const cutDone=goal.some(p=>!p.on)&&r.cut!==null&&r.cut>=89;
@@ -557,6 +563,8 @@ $('nameForm').onsubmit=async e=>{
 function end(){
  running=false;last=pointer=null;pops=[];parts=[];
  const touched=w=>w.some(p=>!p.on||p.c);
+ // 시간이 끝날 때 작업 중이던 양도 채점해서 점수에 넣는다 (이미 '끝!'을 누른 양은 제외)
+ if(!leaving&&touched(wool)){const gain=grade(wool,order.wool);served++;score+=gain;if(gain>=80)won++;album.push({wool:wool.map(p=>({...p}))});hud();}
  if(!touched(wool)){const mineLast=[...album].reverse().find(o=>touched(o.wool));if(mineLast)wool=mineLast.wool.map(p=>({...p}));}
  $('controls').hidden=$('order').hidden=true;$('skipMirror').hidden=false;
  applause();
