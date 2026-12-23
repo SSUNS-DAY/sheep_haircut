@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>2027 양털미용실</title>
+<title>새해맞이 양털살롱</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="2027 양털미용실 🐑">
+<meta property="og:title" content="새해맞이 양털살롱 🐑">
 <meta property="og:description" content="새해를 맞아 찾아온 양들을 60초 안에 꾸며 주세요!">
 <meta property="og:url" content="https://ssuns-day.github.io/sheep_haircut/">
-<meta property="og:image" content="https://ssuns-day.github.io/sheep_haircut/og.png?v=4">
+<meta property="og:image" content="https://ssuns-day.github.io/sheep_haircut/og.png?v=5">
 <style>body{margin:0}</style>
 </head>
 <body>
-<title>2027 양털미용실</title>
+<title>새해맞이 양털살롱</title>
 <meta name="claude:search" content="60초 동안 손님 양의 털을 문질러 깎고 염색해 주문한 스타일을 만드는 모바일 타임어택 미니게임. 파스텔 미용실 분위기의 캐주얼 게임.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -560,7 +560,7 @@ function finish(){
 }
 const URL_GAME='https://ssuns-day.github.io/sheep_haircut/';
 $('share').onclick=async()=>{
- const text='2027 양털미용실에서 양 '+won+'마리 꾸미고 '+score+'점! 너도 해봐 🐑';
+ const text='새해맞이 양털살롱에서 양 '+won+'마리 꾸미고 '+score+'점! 너도 해봐 🐑';
  try{if(navigator.share){await navigator.share({text,url:URL_GAME});return;}}catch(e){if(e.name==='AbortError')return;}
  try{await navigator.clipboard.writeText(text+' '+URL_GAME);$('shareMsg').textContent='복사했어요! 붙여넣어 보내세요.';}
  catch(e){$('shareMsg').textContent=text+' '+URL_GAME;}
