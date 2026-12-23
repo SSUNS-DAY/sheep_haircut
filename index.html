@@ -343,7 +343,6 @@ doneBtn.onclick=()=>{
  const wrong=PARTS.filter((_,k)=>[r.cut[k],r.color[k]].some(v=>v!==null&&v<80)).length;
  const spotLimit=r.spots<2?100:r.spots<3?70:r.spots<5?50:20; // 위치가 어긋난 칸이 많을수록 상한이 낮다
  const base=marks.length?Math.min(Math.round(avg(marks.map(l=>avg(l.map(tier))))),Math.max(10,100-30*wrong),spotLimit):100;
- const partLine=PARTS.map((name,k)=>{const v=[r.cut[k],r.color[k]].filter(x=>x!==null);return v.length?name+(v.every(x=>x>=80)?' ⭕':' ❌'):null;}).filter(Boolean).join('  ')+(r.spots>1?'  위치 ❌':'');
  served++;leaving=1;
  let gain=base,title=base>=90?'완벽해요!':base>=70?'좋아요!':base>=40?'아쉬워요':'다시 도전!';
  if(base>=80){
@@ -356,7 +355,6 @@ doneBtn.onclick=()=>{
  if(base===100){time=Math.min(60,time+1);title+=' · +1초';}
  album.push({wool:wool.map(p=>({...p}))});
  pop(title,70,base>=70?'#ff4f7a':'#5a6fd6',32,1.3);
- pop(partLine,375,'#3b2f4a',24,1.3);
  hud();
 };
 function hud(){$('time').textContent=Math.ceil(time)+'초';$('score').textContent=score+'점';$('combo').textContent=combo>1?combo+'콤보!':'';$('fill').style.width=time/60*100+'%';$('fill').style.background=time<10?'var(--pink)':'var(--mint)';}
