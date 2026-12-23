@@ -71,6 +71,9 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #myCard{display:flex;flex-direction:column;align-items:center;background:var(--panel);border:4px solid var(--sun);border-radius:18px;padding:10px;width:100%;max-width:300px;box-sizing:border-box;font-size:20px;flex:none}
 #myRank{font-size:34px;font-weight:400;color:#e0245e}
 #mySheep{width:220px;max-width:100%}
+#imgBox{width:100%;max-width:260px;flex:none}
+#shot{width:100%;border-radius:12px;-webkit-touch-callout:default}
+.overlay #imgBox p{font-size:13px}
 #rank canvas{width:52px;height:38px;flex:none}
 #rank li{align-items:center}
 #wall{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -103,6 +106,8 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <p id="desc" hidden></p>
   <button class="big" id="openMaker" style="background:var(--mint);color:#fff" hidden>내 양 만들고 랭킹 등록</button>
   <div id="myCard" hidden><b id="myRank" aria-live="polite"></b><canvas id="mySheep" width="380" height="260"></canvas><span id="myName"></span></div>
+  <button class="big" id="saveImg" style="background:var(--panel)" hidden>이미지 저장</button>
+  <div id="imgBox" hidden><img id="shot" alt="내 양과 랭킹 카드"><p>저장이 안 되면 그림을 길게 눌러 저장하세요.</p></div>
   <div id="rankBox" hidden><b id="rankTitle">전체 랭킹</b><ol id="rank"></ol></div>
   <div id="wall"></div>
   <button class="big" id="start">가게 열기</button>
@@ -319,7 +324,7 @@ function drawMirror(g,time){
  box(4,298,184,14,5,'#fffdf8',3);box(30,280,14,18,4,'#ff6f91',2.5);box(52,286,26,12,4,'#2f9e8f',2.5);
  // 의자 등받이 → 양 → 방석(다리를 가려 앉은 모습)
  box(330,190,30,110,14,'#e0526f',4);
- g.save();g.translate(184,142+(calm?0:Math.sin(time*3)*2));g.scale(.53,.53);drawSheep(g,wool,face,blink);g.restore();
+ g.save();g.translate(184,128+(calm?0:Math.sin(time*3)*2));g.scale(.53,.53);drawSheep(g,wool,face,blink);g.restore();
  box(212,292,148,30,14,'#ff6f91',4);box(276,322,18,28,3,'#aeb9c6',3);box(244,348,82,12,6,'#aeb9c6',3);
  g.textAlign='center';g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=8;
  g.font='40px Jua, sans-serif';g.strokeText(score+'점',272,140);g.fillStyle='#e0245e';g.fillText(score+'점',272,140);
@@ -399,7 +404,33 @@ function showRank(list,title,mine){
   li.append(no,pic,who,pts);return li;}));
  if(!list.length)$('rank').textContent='첫 번째 기록의 주인공이 되어 보세요!';
 }
+/* 내 등수와 내 양만 담은 그림을 만들어 둔다 */
+let card=null;
+function makeCard(place,me){
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),ink='#3b2f4a';
+ const box=(x,y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);};
+ g.fillStyle='#d9f1ea';g.fillRect(0,0,1080,1350);
+ box(70,70,940,1210,60);g.fillStyle='#fffdf8';g.fill();g.lineWidth=18;g.strokeStyle='#ffc94d';g.stroke();
+ g.textAlign='center';const font=n=>g.font=n+'px Jua, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+ g.fillStyle=ink;font(64);g.fillText('2027 양털미용실',540,200);
+ g.fillStyle='#e0245e';font(150);g.fillText('나는 '+place+'등!',540,400);
+ const pic=document.createElement('canvas');pic.width=900;pic.height=620;sheepOn(pic,decode(me.sheep),2.4,-6,-219);g.drawImage(pic,90,440);
+ g.fillStyle=ink;font(80);g.fillText(me.name+' · '+me.score+'점',540,1180);
+ return c;
+}
+$('saveImg').onclick=async()=>{
+ if(!card)return;
+ const url=card.toDataURL('image/png');$('shot').src=url;$('imgBox').hidden=false;
+ const name='2027-sheep-salon.png';
+ // 휴대폰: 공유 창에서 '이미지 저장' 선택 / PC: 바로 내려받기
+ if(matchMedia('(pointer: coarse)').matches&&navigator.canShare){
+  const blob=await new Promise(r=>card.toBlob(r,'image/png')),file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}return;}
+ }
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+};
 function showMine(place,me){
+ card=makeCard(place,me);$('saveImg').hidden=false;$('imgBox').hidden=true;
  $('myCard').hidden=false;$('myRank').textContent='나는 '+place+'등!';$('myName').textContent=me.name+' · '+me.score+'점';
  sheepOn($('mySheep'),decode(me.sheep),1,-3,-88);
 }
@@ -460,6 +491,8 @@ $('nameForm').onsubmit=async e=>{
 };
 function end(){
  running=false;last=pointer=null;pops=[];parts=[];
+ const touched=w=>w.some(p=>!p.on||p.c);
+ if(!touched(wool)){const mineLast=[...album].reverse().find(o=>touched(o.wool));if(mineLast)wool=mineLast.wool.map(p=>({...p}));}
  $('controls').hidden=$('order').hidden=true;$('skipMirror').hidden=false;
  mirror={t:4,mood:score>0?'happy':'idle',reveal:finish};
  [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.12,i*.11));
@@ -473,7 +506,7 @@ function finish(){
  $('desc').hidden=false;$('desc').innerHTML=score+'점 · 손님 '+served+'마리<br>최고 기록 '+best+'점';
  $('wall').replaceChildren(...album.slice(-9).map(o=>{const c=document.createElement('canvas');c.width=216;c.height=192;paintMini(c.getContext('2d'),o);return c;}));
  $('start').textContent='한 번 더';
- $('myCard').hidden=true;$('wall').hidden=false;$('openMaker').hidden=!(score>0);
+ $('myCard').hidden=$('saveImg').hidden=$('imgBox').hidden=true;$('wall').hidden=false;$('openMaker').hidden=!(score>0);
  loadRank();$('share').hidden=false;$('shareMsg').textContent='';$('screen').hidden=false;
 }
 const URL_GAME='https://ssuns-day.github.io/sheep_haircut/';
@@ -486,7 +519,7 @@ $('share').onclick=async()=>{
 function goHome(){
  round++;running=false;mirror=null;leaving=0;pops=[];parts=[];last=pointer=null;
  $('controls').hidden=$('order').hidden=false;
- ['skipMirror','story','maker','openMaker','myCard','rankBox','share','homeResult','desc'].forEach(id=>$(id).hidden=true);
+ ['skipMirror','story','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','homeResult','desc'].forEach(id=>$(id).hidden=true);
  $('wall').replaceChildren();$('shareMsg').textContent='';
  $('title').textContent='2027 양털미용실';$('start').textContent='가게 열기';
  $('hero').hidden=false;$('screen').hidden=false;seen=false;intro();
