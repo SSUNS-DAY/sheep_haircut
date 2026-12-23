@@ -58,6 +58,12 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #rank li{display:flex;gap:10px;padding:3px 6px;border-radius:8px}
 #rank li span:nth-child(2){flex:1;text-align:left}
 #rank li.me{background:var(--sun)}
+#review{position:absolute;inset:0;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:18px;padding:8px}
+#verdict{font-size:26px;font-weight:400}
+.pics{display:flex;gap:8px;width:100%;justify-content:center}
+.pics figure{margin:0;flex:1;min-width:0;max-width:170px;font-size:14px}
+.pics canvas{width:100%;border:2px solid var(--ink);border-radius:10px;background:#fbe3ea}
+#review .big{padding:0 28px;flex:none}
 #wall{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #wall canvas{width:96px;height:86px;background:var(--panel);border:2px solid var(--ink);border-radius:8px}
 .overlay .big{padding:0 36px;flex:none}
@@ -66,7 +72,15 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
  <div id="hud"><span id="time">90초</span><span id="combo"></span><span id="score">0점</span><button id="mute">소리 켬</button></div>
  <div id="bar"><div id="fill"></div></div>
  <div id="order"><canvas id="mini" width="216" height="192"></canvas><div><b id="styleName">주문 대기</b><span id="styleHint">그림처럼 꾸며 주세요</span></div></div>
- <div id="stageWrap"><canvas id="stage"></canvas></div>
+ <div id="stageWrap"><canvas id="stage"></canvas>
+  <div id="review" hidden>
+   <b id="verdict" aria-live="polite"></b>
+   <div class="pics"><figure><canvas id="goalPic" width="216" height="192"></canvas><figcaption>주문</figcaption></figure><figure><canvas id="minePic" width="216" height="192"></canvas><figcaption>내 양</figcaption></figure></div>
+   <div>컷팅 <b id="cutScore"></b> · 색 <b id="colorScore"></b></div>
+   <small id="wrongNote">보라색 = 틀린 곳</small>
+   <button class="big" id="nextSheep">다음 손님</button>
+  </div>
+ </div>
  <div id="controls"></div>
  <div id="story" class="overlay" hidden>
   <canvas id="storyArt" width="380" height="300" style="width:300px;max-width:100%"></canvas>
@@ -194,40 +208,63 @@ const doneBtn=document.createElement('button');doneBtn.className='big';doneBtn.i
 const mute=$('mute');mute.onclick=()=>{muted=!muted;mute.textContent=muted?'소리 끔':'소리 켬'};
 function burst(x,y,c,n){if(calm)n=Math.ceil(n/4);for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*260,vy:-Math.random()*220,r:3+Math.random()*6,life:.9,c});}
 function pop(text,y,color,size=34,life=1){pops.push({text,y,color,size,life});}
-/* 보이는 그림끼리 비교한다. 손대지 않은 상태는 0%, 주문 그림과 같으면 100% */
+/* 컷팅과 색을 따로 채점한다. 화면에 보이는 그림끼리 비교하고, 경계선 근처 5px은 봐준다. */
 const pad=document.createElement('canvas');pad.width=380;pad.height=360;
 const pg=pad.getContext('2d',{willReadFrequently:true});
 function pixels(w){pg.clearRect(0,0,380,360);drawSheep(pg,w,'idle');return pg.getImageData(0,0,380,360).data;}
-const differ=(a,b,i)=>Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>24;
+const differ=(a,b,i,j=i)=>Math.abs(a[i]-b[j])+Math.abs(a[i+1]-b[j+1])+Math.abs(a[i+2]-b[j+2])+Math.abs(a[i+3]-b[j+3])>24;
+const EDGE=[-5*4,5*4,-5*380*4,5*380*4];
 function judge(now,goal){
- const n=pixels(now),t=pixels(goal),start=pixels(makeWool()),bare=pixels([]);
- let need=0,done=0,extra=0,under=0,over=0,color=0;
+ const white=w=>w.map(p=>({...p,c:0}));
+ const n=pixels(now),t=pixels(goal),nw=pixels(white(now)),tw=pixels(white(goal)),start=pixels(makeWool()),bare=pixels([]);
+ let cutNeed=0,cutOk=0,cutBad=0,colNeed=0,colOk=0,colBad=0;const wrong=[];
  for(let i=0;i<n.length;i+=4){
-  const change=differ(t,start,i),miss=differ(n,t,i);
-  if(change){need++;if(!miss)done++;}else if(miss)extra++;
-  if(!miss)continue;
-  if(!differ(t,bare,i))under++;else if(!differ(n,bare,i))over++;else color++;
+  if(!differ(start,bare,i))continue;                       // 털이 없는 자리
+  if(EDGE.some(d=>i+d>=0&&i+d<t.length&&differ(t,t,i,i+d)))continue; // 경계선
+  const goalWool=differ(t,bare,i),nowWool=differ(n,bare,i);
+  if(!goalWool){cutNeed++;if(!nowWool)cutOk++;else wrong.push(i);}
+  else if(!nowWool){cutBad++;wrong.push(i);}
+  else if(differ(t,tw,i)){colNeed++;if(!differ(n,t,i))colOk++;else wrong.push(i);}
+  else if(differ(n,nw,i)){colBad++;wrong.push(i);}
  }
- const worst=Math.max(under,over,color);
- return {acc:need+extra?done/(need+extra):1,why:worst===under?'덜 깎았어요!':worst===over?'너무 깎았어요!':'색이 달라요!'};
+ // 할 일이 없었고 망치지도 않았으면 null
+ const rate=(ok,all)=>all?Math.floor(ok/all*100):null;
+ // 40픽셀(아주 작은 점)까지만 봐준다
+ return {cut:rate(cutOk,cutNeed+cutBad),color:rate(colOk,colNeed+colBad),cutRight:cutNeed-cutOk+cutBad<=40,colorRight:colNeed-colOk+colBad<=40,wrong};
 }
+let reviewing=false;
+function review(r,title){
+ paintMini($('goalPic').getContext('2d'),order);
+ const g=$('minePic').getContext('2d');paintMini(g,{wool});
+ const mark=pg.createImageData(380,360);r.wrong.forEach(i=>mark.data.set([124,58,237,170],i));
+ pg.putImageData(mark,0,0);g.drawImage(pad,0,0);
+ $('verdict').textContent=title;
+ const label=(right,pct)=>right?'⭕':'❌ '+pct+'%';
+ $('cutScore').textContent=label(r.cutRight,r.cut);$('colorScore').textContent=label(r.colorRight,r.color);
+ $('wrongNote').hidden=r.cutRight&&r.colorRight;
+ $('review').hidden=false;reviewing=true;
+}
+$('nextSheep').onclick=()=>{if(!reviewing)return;reviewing=false;$('review').hidden=true;leaving=0;if(running)newCustomer();};
 doneBtn.onclick=()=>{
  if(!running||leaving)return;
- const r=judge(wool,order.wool),acc=Math.round(r.acc*100),ok=acc>=70;
+ const r=judge(wool,order.wool),ok=r.cutRight&&r.colorRight;
+ let title;
  served++;
  if(ok){
-  combo++;won++;const perfect=acc>=90;
-  const gain=Math.round((100+(perfect?50:0))*(1+(combo-1)*.25));score+=gain;
-  mood='happy';pop(perfect?'완벽해요!':'마음에 들어요!',70,'#ff4f7a',38);pop('+'+gain+(combo>1?'  '+combo+'콤보':''),110,'#2f9e8f',28);
-  if(perfect){time=Math.min(90,time+3);pop('+3초',145,'#d18b00',24);}
+  combo++;won++;
+  const gain=Math.round(100*(1+(combo-1)*.25));score+=gain;
+  mood='happy';title='완벽해요! +'+gain+' · +3초';
+  time=Math.min(90,time+3);
   [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.14,i*.07));
   for(let i=0;i<5;i++)burst(80+i*60,180,DYES[1+i%3].c,10);
  }else{
   combo=0;mood='sad';
-  pop(r.why,70,'#5a6fd6',34);baa();
+  // 하나만 틀리면 절반(50점)에서 시작해 틀린 쪽의 정확도만큼 받는다. 둘 다 틀리면 0점.
+  const gain=r.cutRight?Math.round(50*r.color/100):r.colorRight?Math.round(50*r.cut/100):0;score+=gain;
+  title=(!r.cutRight&&!r.colorRight?'둘 다 틀렸어요':!r.cutRight?'컷팅이 틀렸어요':'색이 틀렸어요')+' +'+gain;baa();
  }
  album.push({wool:wool.map(p=>({...p}))});
- leaving=1;result=acc;pop('정확도 '+acc+'%',375,'#3b2f4a',22);hud();
+ leaving=1;review(r,title);hud();
 };
 function hud(){$('time').textContent=Math.ceil(time)+'초';$('score').textContent=score+'점';$('combo').textContent=combo>1?combo+'콤보!':'';$('fill').style.width=time/90*100+'%';$('fill').style.background=time<10?'var(--pink)':'var(--mint)';}
 function toLocal(e){const r=stage.getBoundingClientRect();return{x:((e.clientX-r.left)/zoom-view.x)/view.s,y:((e.clientY-r.top)/zoom-view.y)/view.s};}
@@ -310,7 +347,7 @@ $('share').onclick=async()=>{
  catch(e){$('shareMsg').textContent=text+' '+URL_GAME;}
 };
 function begin(){
- time=90;score=combo=served=won=leaving=0;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('screen').hidden=true;newCustomer();hud();
+ time=90;score=combo=served=won=leaving=0;album=[];parts=[];pops=[];last=pointer=null;round++;reviewing=false;$('review').hidden=true;running=true;$('screen').hidden=true;newCustomer();hud();
 }
 const STORY=[
  ['2027년 새해가 코앞!<br>다가오는 해는 바로<br>붉은 양의 해예요.','happy'],
@@ -350,9 +387,9 @@ function frame(now){
  const W=stage.clientWidth,H=stage.clientHeight,k=(devicePixelRatio||1)*zoom;
  if(stage.width!==Math.round(W*k)||stage.height!==Math.round(H*k)){stage.width=Math.round(W*k);stage.height=Math.round(H*k);}
  view.s=Math.min(W/380,H/300);view.x=(W-380*view.s)/2;view.y=H/2-228*view.s;
- if(running){time-=dt;if(time<=0){time=0;hud();end();}else hud();}
+ if(running&&!reviewing){time-=dt;if(time<=0){time=0;hud();end();}else hud();}
  if(moodT>0){moodT-=dt;if(moodT<=0&&mood==='shock')mood='idle';}
- if(leaving){leaving-=dt*.8;if(leaving<=0){leaving=0;if(running)newCustomer();}}
+ if(leaving&&!reviewing){leaving-=dt*.8;if(leaving<=0){leaving=0;if(running)newCustomer();}}
  slide=Math.max(0,slide-dt*3.5);
  sg.setTransform(k,0,0,k,0,0);sg.clearRect(0,0,W,H);
  sg.fillStyle='#f5cbd6';for(let x=0;x<W;x+=48)sg.fillRect(x,0,24,H);
