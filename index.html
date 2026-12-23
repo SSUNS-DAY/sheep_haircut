@@ -260,22 +260,50 @@ const pg=pad.getContext('2d',{willReadFrequently:true});
 function pixels(w){pg.clearRect(0,0,380,360);drawSheep(pg,w,'idle');return pg.getImageData(0,0,380,360).data;}
 const differ=(a,b,i,j=i)=>Math.abs(a[i]-b[j])+Math.abs(a[i+1]-b[j+1])+Math.abs(a[i+2]-b[j+2])+Math.abs(a[i+3]-b[j+3])>24;
 const EDGE=[-7*4,7*4,-7*380*4,7*380*4];
+/* 어느 픽셀이 머리(0)·목(1)·몸통(2)·꼬리(3)인지 나타내는 지도 */
+const PARTS=['머리','목','몸통','꼬리'];
+let partMap=null;
+function makePartMap(){
+ pg.clearRect(0,0,380,360);const all=makeWool();
+ [['body','#960000'],['tail','#fa0000'],['mane','#640000'],['tuft','#1e0000']].forEach(([z,c])=>all.forEach(p=>{if(p.z===z)dot(pg,p.x,p.y,p.r+3,c);}));
+ const d=pg.getImageData(0,0,380,360).data,m=new Uint8Array(380*360);
+ for(let i=0;i<m.length;i++){const v=d[i*4];m[i]=v>200?3:v>125?2:v>65?1:0;}
+ return m;
+}
 function judge(now,goal){
+ partMap=partMap||makePartMap();
  const white=w=>w.map(p=>({...p,c:0}));
  const n=pixels(now),t=pixels(goal),nw=pixels(white(now)),tw=pixels(white(goal)),start=pixels(makeWool()),bare=pixels([]);
- let cutNeed=0,cutOk=0,cutBad=0,colNeed=0,colOk=0,colBad=0;const wrong=[];
+ // 항목마다 [해야 할 곳, 그중 맞은 곳, 그대로 둘 곳, 그중 지킨 곳]
+ const table=()=>PARTS.map(()=>[0,0,0,0]),cuts=table(),cols=table();
+ const count=(row,need,ok)=>{const k=need?0:2;row[k]++;if(ok)row[k+1]++;};
+ // 분포 비교: 40px 칸마다 털이 있던 넓이와 틀린 넓이를 센다
+ const area=new Array(100).fill(0),miss=area.slice();
  for(let i=0;i<n.length;i+=4){
   if(!differ(start,bare,i))continue;                       // 털이 없는 자리
   if(EDGE.some(d=>i+d>=0&&i+d<t.length&&differ(t,t,i,i+d)))continue; // 경계선
-  const goalWool=differ(t,bare,i),nowWool=differ(n,bare,i);
-  if(!goalWool){cutNeed++;if(!nowWool)cutOk++;else wrong.push(i);}
-  else if(!nowWool){cutBad++;wrong.push(i);}
-  else if(differ(t,tw,i)){colNeed++;if(!differ(n,t,i))colOk++;else wrong.push(i);}
-  else if(differ(n,nw,i)){colBad++;wrong.push(i);}
+  const part=partMap[i/4],goalWool=differ(t,bare,i),nowWool=differ(n,bare,i);
+  count(cuts[part],!goalWool,goalWool===nowWool);
+  const cell=Math.floor((i/4%380)/40)+10*Math.floor(i/4/380/40);
+  area[cell]++;if(goalWool!==nowWool||(goalWool&&differ(n,t,i)))miss[cell]++;
+  if(!goalWool||!nowWool)continue;
+  const paint=differ(t,tw,i);
+  count(cols[part],paint,paint?!differ(n,t,i):!differ(n,nw,i));
  }
- // 할 일이 없었고 망치지도 않았으면 null
- const rate=(ok,all)=>all?Math.floor(ok/all*100):null;
- return {cut:rate(cutOk,cutNeed+cutBad),color:rate(colOk,colNeed+colBad),wrong};
+ // 깎을 곳과 남길 곳 중 더 못한 쪽이 그 부위의 점수. 할 일도 실수도 없으면 null (아주 작은 점은 무시)
+ const rate=([need,ok,keep,kept])=>need<=150&&keep-kept<=150?null:Math.floor(100*Math.min(need>150?ok/need:1,keep>150?kept/keep:1));
+ // 머리와 꼬리는 작아서 화면 넓이 대신 털 뭉치를 하나씩 센다
+ const res={cut:cuts.map(rate),color:cols.map(rate)};
+ const share=(list,ok)=>list.length?list.filter(ok).length/list.length:1;
+ [['tuft',0],['tail',3]].forEach(([z,k])=>{
+  const ids=goal.map((p,i)=>i).filter(i=>goal[i].z===z),mark=(need,keep,ok,nok)=>
+   !need.length&&keep.every(ok)?null:Math.floor(100*Math.min(share(need,nok||ok),share(keep,ok)));
+  res.cut[k]=mark(ids.filter(i=>!goal[i].on),ids.filter(i=>goal[i].on),i=>now[i].on===goal[i].on);
+  const both=ids.filter(i=>goal[i].on&&now[i].on),right=i=>now[i].c===goal[i].c;
+  res.color[k]=mark(both.filter(i=>goal[i].c),both.filter(i=>!goal[i].c),right);
+ });
+ res.spots=area.filter((a,c)=>a>200&&miss[c]/a>.35).length; // 모양이 다른 칸 수
+ return res;
 }
 let mirror=null;
 /* 미용실 거울 앞 의자에 앉아 자기 모습을 보는 장면 (380 x 300 좌표, y는 78부터) */
@@ -302,8 +330,15 @@ function drawMirror(g,time){
 const tier=v=>v>=80?100:v>=60?80:v>=40?60:v>=20?30:0;
 doneBtn.onclick=()=>{
  if(!running||leaving)return;
- const r=judge(wool,order.wool),marks=[r.cut,r.color].filter(v=>v!==null);
- const base=marks.length?Math.round(marks.reduce((a,v)=>a+tier(v),0)/marks.length):100;
+ const r=judge(wool,order.wool);
+ // 부분마다 점수를 매겨 평균: 작은 머리·꼬리도 몸통과 똑같이 센다
+ const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+ const marks=[r.cut,r.color].map(list=>list.filter(v=>v!==null)).filter(l=>l.length);
+ // 틀린 부위가 하나라도 있으면 그만큼 상한을 낮춘다 (1곳 70점, 2곳 40점, 3곳 이상 10점)
+ const wrong=PARTS.filter((_,k)=>[r.cut[k],r.color[k]].some(v=>v!==null&&v<80)).length;
+ const spotLimit=r.spots<2?100:r.spots<3?70:r.spots<5?50:20; // 위치가 어긋난 칸이 많을수록 상한이 낮다
+ const base=marks.length?Math.min(Math.round(avg(marks.map(l=>avg(l.map(tier))))),Math.max(10,100-30*wrong),spotLimit):100;
+ const partLine=PARTS.map((name,k)=>{const v=[r.cut[k],r.color[k]].filter(x=>x!==null);return v.length?name+(v.every(x=>x>=80)?' ⭕':' ❌'):null;}).filter(Boolean).join('  ')+(r.spots>1?'  위치 ❌':'');
  served++;leaving=1;
  let gain=base,title=base>=90?'완벽해요!':base>=70?'좋아요!':base>=40?'아쉬워요':'다시 도전!';
  if(base>=80){
@@ -316,7 +351,7 @@ doneBtn.onclick=()=>{
  if(base===100){time=Math.min(60,time+1);title+=' · +1초';}
  album.push({wool:wool.map(p=>({...p}))});
  pop(title,70,base>=70?'#ff4f7a':'#5a6fd6',32,1.3);
- pop([['컷팅',r.cut],['색',r.color]].filter(v=>v[1]!==null).map(v=>v[0]+' '+v[1]+'%').join(' · '),375,'#3b2f4a',22,1.3);
+ pop(partLine,375,'#3b2f4a',24,1.3);
  hud();
 };
 function hud(){$('time').textContent=Math.ceil(time)+'초';$('score').textContent=score+'점';$('combo').textContent=combo>1?combo+'콤보!':'';$('fill').style.width=time/60*100+'%';$('fill').style.background=time<10?'var(--pink)':'var(--mint)';}
