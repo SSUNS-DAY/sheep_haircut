@@ -226,14 +226,17 @@ const PATTERNS=[
  ['반반',(p,c)=>p.x<208?0:c]
 ];
 const BIG=['줄무늬 스웨터','포근 조끼','뒤태 바지','하트 무늬'];
+let bag=[];
 function newCustomer(){
- let i;
- if(served===0)i=4;else if(served===1)i=6;else do{i=Math.random()*STYLES.length|0}while(i===lastStyle);
- lastStyle=i;
+ /* 모든 스타일을 섞어 한 번씩 낸 뒤 다시 섞는다 */
+ if(!bag.length){bag=STYLES.map((_,n)=>n);for(let n=bag.length-1;n>0;n--){const m=Math.random()*(n+1)|0;[bag[n],bag[m]]=[bag[m],bag[n]];}
+  if(bag[bag.length-1]===lastStyle)bag.unshift(bag.pop());}
+ const i=bag.pop();lastStyle=i;
  const [name,hint,keep]=STYLES[i];
  wool=makeWool();wool.forEach(p=>p.keep=keep(p));
- const d=served===0?0:1+(Math.random()*3|0);
- const pat=served===1?1:(served>1&&BIG.includes(name)?Math.random()*4|0:0);
+ const sweater=name==='줄무늬 스웨터';
+ const d=sweater||Math.random()<.75?1+(Math.random()*3|0):0;
+ const pat=sweater?1+(Math.random()*2|0):(d&&BIG.includes(name)?Math.random()*4|0:0);
  const cuts=wool.some(p=>!p.keep);
  order={name,wool:wool.map(p=>({...p,on:p.keep,c:PATTERNS[pat][1](p,d)}))};
  wool.forEach((p,n)=>p.want=order.wool[n].c);
@@ -440,7 +443,7 @@ $('share').onclick=async()=>{
  catch(e){$('shareMsg').textContent=text+' '+URL_GAME;}
 };
 function begin(){
- mirror=null;time=60;score=combo=served=won=leaving=0;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('screen').hidden=true;newCustomer();hud();
+ mirror=null;time=60;score=combo=served=won=leaving=0;bag=[];lastStyle=-1;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('screen').hidden=true;newCustomer();hud();
 }
 const STORY=[
  ['2027년 새해가 코앞!<br>다가오는 해는 바로<br>붉은 양의 해예요.','happy'],
