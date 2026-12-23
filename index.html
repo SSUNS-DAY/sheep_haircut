@@ -91,7 +91,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
  <div id="hud"><button id="home" class="nav">처음으로</button><span id="time">60초</span><span id="combo"></span><span id="score">0점</span><button id="mute">소리 켬</button></div>
  <div id="bar"><div id="fill"></div></div>
  <div id="order"><canvas id="mini" width="216" height="192"></canvas><div><b id="styleName">주문 대기</b><span id="styleHint">그림처럼 꾸며 주세요</span></div></div>
- <div id="stageWrap"><canvas id="stage"></canvas><button id="skipMirror" class="nav" hidden>건너뛰기</button></div>
+ <div id="stageWrap"><canvas id="stage"></canvas><button id="skipMirror" class="nav" hidden>결과보기</button></div>
  <div id="controls"></div>
  <div id="story" class="overlay" hidden>
   <canvas id="storyArt" width="380" height="300" style="width:300px;max-width:100%"></canvas>
@@ -358,7 +358,7 @@ doneBtn.onclick=()=>{
  served++;leaving=1;
  let gain=base,title=base>=100?'완벽해요!':base>=90?'아주 훌륭해요!':base>=80?'좋아요!':base>=70?'조금만 더!':base>=40?'아쉬워요':'다시 도전!';
  if(base>=80){
-  combo++;won++;gain=Math.round(base*(1+(combo-1)*.25));mood='happy';
+  combo++;won++;mood='happy';
   [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.14,i*.07));
   for(let i=0;i<5;i++)burst(80+i*60,180,DYES[1+i%3].c,10);
  }else{combo=0;mood=base>=40?'idle':'sad';}
@@ -517,7 +517,7 @@ $('nameForm').onsubmit=async e=>{
  if($('save').disabled)return;$('save').disabled=true;$('save').textContent='등록 중...';
  const now=round,me={name:$('name').value.trim().slice(0,8)||'익명',score,sheep:encode(mine)};
  $('name').blur();
- let list,place,title='전체 랭킹',id;
+ let list,place,total,title='전체 랭킹',id;
  try{
   const {f,col}=await connect();
   try{id=(await within(f.addDoc(col,me))).id;}
@@ -525,16 +525,17 @@ $('nameForm').onsubmit=async e=>{
    // 규칙을 아직 안 바꿨으면 양 없이 점수만 저장
    id=(await within(f.addDoc(col,{name:me.name,score:me.score}))).id;title='전체 랭킹 (양 저장 안 됨: 규칙 확인)';}
   list=await topTen();
+  total=(await within(f.getCount(col))).data().count;           // 랭킹에 등록한 전체 인원
   place=(await within(f.getCount(f.query(col,f.where('score','>',me.score))))).data().count+1;
  }catch(err){
-  console.warn(err);local=[...local,me].sort((a,b)=>b.score-a.score);place=local.indexOf(me)+1;local=local.slice(0,500);
+  console.warn(err);local=[...local,me].sort((a,b)=>b.score-a.score);place=local.indexOf(me)+1;total=local.length;local=local.slice(0,500);
   try{localStorage.setItem('sheepRank',JSON.stringify(local))}catch(x){}
   list=local;id=me;title='이 기기의 랭킹 (서버 연결 안 됨)';
  }
  $('save').textContent='랭킹 등록';
  if(now!==round)return;
  $('maker').hidden=true;$('screen').hidden=false;$('openMaker').hidden=true;$('wall').hidden=true;
- showMine(place,me);showRank(list,title,id,me,place);$('myCard').scrollIntoView({block:'center'});
+ showMine(place,me);showRank(list,title+(total?' · 총 '+total.toLocaleString()+'명 참여':''),id,me,place);$('myCard').scrollIntoView({block:'center'});
  if(place<=3)celebrate();
 };
 function end(){
