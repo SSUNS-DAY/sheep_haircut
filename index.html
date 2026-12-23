@@ -364,7 +364,7 @@ doneBtn.onclick=()=>{
  }else{combo=0;mood=base>=40?'idle':'sad';}
  baa();
  score+=gain;title+=' +'+gain+'점';
- if(base===100){time=Math.min(60,time+1);title+=' · +1초';}
+ if(base===100){time=Math.min(60,time+3);title+=' · +3초';}
  album.push({wool:wool.map(p=>({...p}))});
  pop(title,70,base>=70?'#ff4f7a':'#5a6fd6',32,1.3);
  hud();
