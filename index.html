@@ -79,7 +79,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <canvas id="hero" width="360" height="320" style="width:220px;max-width:100%"></canvas>
   <p id="desc" hidden></p>
   <form id="nameForm" hidden><label for="name" class="sr">이름</label><input id="name" maxlength="8" placeholder="이름 (8자까지)" autocomplete="off"><button id="save">랭킹 등록</button></form>
-  <div id="rankBox" hidden><b>이 기기의 랭킹</b><ol id="rank"></ol></div>
+  <div id="rankBox" hidden><b id="rankTitle">전체 랭킹</b><ol id="rank"></ol></div>
   <div id="wall"></div>
   <button class="big" id="start">가게 열기</button>
   <button class="big" id="share" style="background:var(--sun)" hidden>점수 자랑하기</button>
@@ -247,19 +247,50 @@ stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);pointer=last=toLoca
 stage.onpointermove=e=>{if(!last&&e.pointerType!=='mouse')return;pointer=toLocal(e);if(last){shave(last,pointer);last=pointer;}};
 stage.onpointerup=e=>{last=null;if(e.pointerType!=='mouse')pointer=null;};
 stage.onpointercancel=stage.onpointerleave=()=>{last=pointer=null;};
-let ranks=[];try{const r=JSON.parse(localStorage.getItem('sheepRank'));if(Array.isArray(r))ranks=r}catch(e){}
-function showRank(me){
- $('rankBox').hidden=!ranks.length;
- $('rank').replaceChildren(...ranks.map((r,i)=>{const li=document.createElement('li');if(r===me)li.className='me';
-  [i+1+'위',r.name,r.score+'점'].forEach(t=>{const sp=document.createElement('span');sp.textContent=t;li.append(sp);});return li;}));
+/* 전체 랭킹(Firestore). 연결이 안 되면 이 기기에만 저장한다. */
+const FB_CONFIG={apiKey:"AIzaSyCTOyQqKIPohDjjfes0A8lVHPzLmDHl1z8",authDomain:"sheephaircut-a2dbb.firebaseapp.com",projectId:"sheephaircut-a2dbb",storageBucket:"sheephaircut-a2dbb.firebasestorage.app",messagingSenderId:"355001660339",appId:"1:355001660339:web:2b26a1e8dd11e5712251c6"};
+const FB='https://www.gstatic.com/firebasejs/13.5.1/';
+let cloud=null;
+const within=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),7000))]);
+function connect(){
+ if(!cloud)cloud=within(Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-firestore-lite.js')])).then(([a,f])=>({f,col:f.collection(f.getFirestore(a.initializeApp(FB_CONFIG)),'ranks')})).catch(e=>{cloud=null;throw e;});
+ return cloud;
 }
-$('nameForm').onsubmit=e=>{
+async function topTen(){
+ const {f,col}=await connect(),snap=await within(f.getDocs(f.query(col,f.orderBy('score','desc'),f.limit(10))));
+ return snap.docs.map(d=>({id:d.id,...d.data()}));
+}
+let local=[];try{const r=JSON.parse(localStorage.getItem('sheepRank'));if(Array.isArray(r))local=r}catch(e){}
+let round=0;
+function showRank(list,title,mine){
+ $('rankBox').hidden=false;$('rankTitle').textContent=title;
+ $('rank').replaceChildren(...list.map((r,i)=>{const li=document.createElement('li');if(mine&&(r===mine||r.id===mine))li.className='me';
+  [i+1+'위',r.name,r.score+'점'].forEach(t=>{const sp=document.createElement('span');sp.textContent=t;li.append(sp);});return li;}));
+ if(!list.length)$('rank').textContent='첫 번째 기록의 주인공이 되어 보세요!';
+}
+async function loadRank(){
+ const now=round,mayJoin=list=>score>0&&(list.length<10||score>list[list.length-1].score);
+ $('nameForm').hidden=true;showRank([],'전체 랭킹');$('rank').textContent='불러오는 중...';
+ let list,title='전체 랭킹';
+ try{list=await topTen();}catch(e){console.warn(e);list=local;title='이 기기의 랭킹 (서버 연결 안 됨)';}
+ if(now!==round)return;
+ showRank(list,title);$('nameForm').hidden=!mayJoin(list);$('save').disabled=false;
+}
+$('nameForm').onsubmit=async e=>{
  e.preventDefault();
- const me={name:$('name').value.trim()||'익명',score};
- ranks=[...ranks,me].sort((a,b)=>b.score-a.score).slice(0,10);
- try{localStorage.setItem('sheepRank',JSON.stringify(ranks))}catch(err){}
+ if($('save').disabled)return;$('save').disabled=true;
+ const now=round,me={name:$('name').value.trim().slice(0,8)||'익명',score};
  try{localStorage.setItem('sheepName',me.name)}catch(err){}
- $('nameForm').hidden=true;$('name').blur();showRank(me);
+ $('name').blur();
+ let list,title='전체 랭킹',mine;
+ try{const {f,col}=await connect();mine=(await within(f.addDoc(col,me))).id;list=await topTen();}
+ catch(err){
+  console.warn(err);local=[...local,me].sort((a,b)=>b.score-a.score).slice(0,10);
+  try{localStorage.setItem('sheepRank',JSON.stringify(local))}catch(x){}
+  list=local;mine=me;title='이 기기의 랭킹 (서버 연결 안 됨)';
+ }
+ if(now!==round)return;
+ $('nameForm').hidden=true;showRank(list,title,mine);fit();
 };
 function end(){
  running=false;let best=0;try{best=+localStorage.getItem('sheepBest')||0}catch(e){}
@@ -268,9 +299,8 @@ function end(){
  $('desc').hidden=false;$('desc').innerHTML=score+'점 · 손님 '+served+'마리<br>최고 기록 '+best+'점';
  $('wall').replaceChildren(...album.slice(-9).map(o=>{const c=document.createElement('canvas');c.width=216;c.height=192;paintMini(c.getContext('2d'),o);return c;}));
  $('start').textContent='한 번 더';
- $('nameForm').hidden=!(score>0&&(ranks.length<10||score>ranks[ranks.length-1].score));
  try{$('name').value=localStorage.getItem('sheepName')||''}catch(e){}
- showRank();$('share').hidden=false;$('shareMsg').textContent='';$('screen').hidden=false;
+ loadRank();$('share').hidden=false;$('shareMsg').textContent='';$('screen').hidden=false;
 }
 const URL_GAME='https://ssuns-day.github.io/sheep_haircut/';
 $('share').onclick=async()=>{
@@ -280,7 +310,7 @@ $('share').onclick=async()=>{
  catch(e){$('shareMsg').textContent=text+' '+URL_GAME;}
 };
 function begin(){
- time=90;score=combo=served=won=leaving=0;album=[];parts=[];pops=[];last=pointer=null;running=true;$('screen').hidden=true;newCustomer();hud();
+ time=90;score=combo=served=won=leaving=0;album=[];parts=[];pops=[];last=pointer=null;round++;running=true;$('screen').hidden=true;newCustomer();hud();
 }
 const STORY=[
  ['2027년 새해가 코앞!<br>다가오는 해는 바로<br>붉은 양의 해예요.','happy'],
