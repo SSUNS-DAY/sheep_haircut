@@ -31,6 +31,9 @@ body{position:relative}
 #mini{width:126px;height:112px;flex:none}
 #order b{font-size:21px;font-weight:400;display:block}
 #order span{font-size:14px}
+#rush{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;white-space:nowrap;padding:4px 18px;border:3px solid var(--ink);border-radius:999px;background:#e0245e;color:#fff;font-size:20px;animation:rush 1s ease-in-out infinite}
+@keyframes rush{50%{transform:translateX(-50%) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){#rush{animation:none}}
 #stageWrap{flex:1;min-height:0;position:relative;border:3px solid var(--ink);border-radius:20px;overflow:hidden;background:#fbe3ea}
 #stage{width:100%;height:100%;display:block;touch-action:none;cursor:none}
 .dye svg{width:28px;height:28px;display:block;margin:auto}
@@ -98,7 +101,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
  <div id="hud"><button id="home" class="nav">처음으로</button><span id="time">60초</span><span id="combo"></span><span id="score">0점</span><button id="mute">소리 켬</button></div>
  <div id="bar"><div id="fill"></div></div>
  <div id="order"><canvas id="mini" width="216" height="192"></canvas><div><b id="styleName">주문 대기</b><span id="styleHint">그림처럼 꾸며 주세요</span></div></div>
- <div id="stageWrap"><canvas id="stage"></canvas><button id="skipMirror" class="nav" hidden>결과보기</button></div>
+ <div id="stageWrap"><canvas id="stage"></canvas><div id="rush" role="status" hidden>곧 문 닫아요!</div><button id="skipMirror" class="nav" hidden>결과보기</button></div>
  <div id="controls"></div>
  <div id="story" class="overlay" hidden>
   <canvas id="storyArt" width="380" height="300" style="width:300px;max-width:100%"></canvas>
@@ -207,6 +210,10 @@ function tone(f,dur,type='triangle',v=.15,when=0){if(!ac||muted)return;const o=a
 let noise,lastSnip=0;
 function snip(vol=.25){if(!ac||muted||ac.currentTime-lastSnip<.055)return;lastSnip=ac.currentTime;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.playbackRate.value=.8+Math.random()*.6;f.type='highpass';f.frequency.value=2500;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start();}
 /* 박수: 짧은 '짝' 소리를 여러 사람이 치는 것처럼 겹친다 (약 3초) */
+function tick(sec){ // 마감 임박 똑딱 소리. 마지막 3초는 더 높게
+ if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type='square';o.frequency.value=sec<=3?1320:sec%2?660:880;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1);
+}
 function applause(){
  if(!ac||muted)return;
  const out=ac.createGain(),t=ac.currentTime+.05;out.gain.value=1.1;out.connect(ac.destination);
@@ -247,7 +254,7 @@ function startBgm(){
  if(!ac||bgmTimer)return;
  bus=ac.createGain();bus.gain.value=muted?0:.7;bus.connect(ac.destination);step=0;nextNote=ac.currentTime+.1;
  bgmTimer=setInterval(()=>{if(document.hidden)return;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
-  while(nextNote<ac.currentTime+.3){playStep(step++,nextNote);nextNote+=.23;}},80);
+  while(nextNote<ac.currentTime+.3){playStep(step++,nextNote);nextNote+=running&&time<=10?.165:.23;}},80);
 }
 
 const stage=$('stage'),sg=stage.getContext('2d'),mg=$('mini').getContext('2d');
@@ -372,7 +379,7 @@ doneBtn.onclick=()=>{
  if(!running||leaving)return;
  const base=grade(wool,order.wool);
  served++;leaving=1;
- let gain=base,title=base>=100?'완벽해요!':base>=90?'아주 훌륭해요!':base>=80?'좋아요!':base>=70?'조금만 더!':base>=40?'아쉬워요':'다시 도전!';
+ let gain=base,title=base>=100?'완벽해요!':base>=90?'아주 훌륭해요!':base>=80?'좋아요!':base>=70?'조금만 더!':base>=40?'아쉬워요':'다음엔 잘할 수 있어요!';
  if(base>=80){
   combo++;won++;mood='happy';
   [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.14,i*.07));
@@ -525,6 +532,10 @@ let mine=makeWool(),brush=-1,stroke=null;
 const mc=$('makeCanvas');
 function drawMine(){sheepOn(mc,mine,2,0,-180);}
 function setBrush(i){brush=i;document.querySelectorAll('#palette button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===i));}
+/* 가위 왼쪽: 내 양을 처음 상태로 되돌리기 */
+{const b=document.createElement('button');b.type='button';b.id='resetMine';b.style.background='var(--panel)';b.setAttribute('aria-label','처음부터 다시');
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 3.5V8h4.5"/></svg>';
+ b.onclick=()=>{mine=makeWool();stroke=null;drawMine();};$('palette').append(b);}
 [-1,0,4,5,3,6,7,8,9].forEach(i=>{const b=document.createElement('button');b.type='button';b.dataset.c=i;
  if(i<0){b.style.background='var(--panel)';b.setAttribute('aria-label','가위');b.innerHTML=$('tool0').innerHTML;}
  else{b.style.background=DYES[i].c;b.textContent=DYES[i].n;if(i===8)b.style.color='#fff';}
@@ -598,7 +609,7 @@ function finish(){
  let best=0;try{best=+localStorage.getItem('sheepBest')||0}catch(e){}
  const rec=score>best;if(rec){best=score;try{localStorage.setItem('sheepBest',score)}catch(e){}}
  $('title').classList.remove('home');$('deco').hidden=true;$('title').textContent=rec&&score?'신기록!':'영업 끝!';$('hero').hidden=true;
- $('desc').hidden=false;$('desc').innerHTML=score+'점 · 손님 '+served+'마리<br>최고 기록 '+best+'점';
+ $('desc').hidden=false;$('desc').innerHTML=score+'점 · 꾸민 양 '+served+'마리<br>최고 기록 '+best+'점';
  $('wall').replaceChildren(...album.slice(-9).map(o=>{const c=document.createElement('canvas');c.width=216;c.height=192;paintMini(c.getContext('2d'),o);return c;}));
  $('start').textContent='한 번 더';
  $('myCard').hidden=$('saveImg').hidden=$('imgBox').hidden=true;$('wall').hidden=false;$('openMaker').hidden=false;
@@ -641,7 +652,7 @@ function begin(){
 const STORY=[
  ['2027년 새해가 코앞!<br>다가오는 해는 바로<br>붉은 양의 해예요.','happy'],
  ['새해를 맞아<br>멋지게 변신하고 싶은 양들이<br>미용실을 찾아왔어요. 메에~','idle'],
- ['초보 미용사님,<br>60초 동안 손님들의 털을<br>주문 그림처럼 꾸며 주세요!','happy']
+ ['메에~ 밖에 줄이 끝이 없어요!<br>60초 안에 한 마리라도 더<br>예쁘게 꾸며 주세요!','happy']
 ];
 let page=0,seen=false;
 function showPage(){
@@ -676,6 +687,7 @@ function fit(){
 }
 addEventListener('resize',fit);fit();
 $('name').addEventListener('blur',()=>{nameLeft=performance.now();scrollTo(0,0);});
+let lastTick=0;
 function frame(now){
  fit(); // resize 알림이 빠지는 휴대폰에서도 화면 크기를 다시 맞춘다
  const dt=Math.min(.05,(now-prev)/1000);prev=now;clock+=dt;
@@ -683,6 +695,7 @@ function frame(now){
  if(stage.width!==Math.round(W*k)||stage.height!==Math.round(H*k)){stage.width=Math.round(W*k);stage.height=Math.round(H*k);}
  view.s=Math.min(W/380,H/300);view.x=(W-380*view.s)/2;view.y=H/2-228*view.s;
  if(running&&!mirror){time-=dt;if(time<=0){time=0;hud();end();}else hud();}
+ const rush=running&&!mirror&&time<=10,sec=rush?Math.ceil(time):0;$('rush').hidden=!rush;if(sec&&sec!==lastTick)tick(sec);lastTick=sec;
  if(moodT>0){moodT-=dt;if(moodT<=0&&mood==='shock')mood='idle';}
  if(mirror){mirror.t-=dt;if(mirror.t<=0){const m=mirror;mirror=null;m.reveal();}}
  else if(leaving){leaving-=dt*.8;if(leaving<=0){leaving=0;if(running)newCustomer();}}
