@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <title>새해맞이 양털살롱</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="새해맞이 양털살롱 🐑">
@@ -380,7 +380,7 @@ doneBtn.onclick=()=>{
  }else{combo=0;mood=base>=40?'idle':'sad';}
  baa();
  score+=gain;title+=' +'+gain+'점';
- const bonus=base>=100?3:base>=90?1:0;
+ const bonus=base>=100?5:base>=90?3:base>=80?1:0;
  if(bonus){time=Math.min(60,time+bonus);title+=' · +'+bonus+'초';}
  album.push({wool:wool.map(p=>({...p}))});
  pop(title,70,base>=70?'#ff4f7a':'#5a6fd6',32,1.3);
@@ -548,7 +548,7 @@ $('nameForm').onsubmit=async e=>{
  e.preventDefault();
  if($('save').disabled)return;
  if(badName($('name').value)){$('nameMsg').textContent='욕설이나 성적인 표현은 이름에 쓸 수 없어요.';$('name').select();return;}
- $('save').disabled=true;$('save').textContent='등록 중...';
+ $('save').disabled=true;$('name').blur();$('save').textContent='등록 중...';
  const now=round,me={name:$('name').value.trim().slice(0,8)||'익명',score,sheep:encode(mine)};
  $('name').blur();
  let list,place,total,title='전체 랭킹',id;
@@ -652,17 +652,22 @@ $('start').onclick=()=>{
 };
 let prev=performance.now(),clock=0;
 const vibe=v=>{try{navigator.vibrate&&navigator.vibrate(v)}catch(e){}};
-let zoom=1;
+let zoom=1,fitW=0,fitH=0,nameLeft=-1e4;
 function fit(){
  if(document.activeElement===$('name'))return; // 휴대폰 키보드가 뜰 때는 그대로
  const w=document.body.clientWidth,h=document.body.clientHeight,app=$('app');
  if(!w||!h)return;
+ if(w===fitW&&h<fitH&&performance.now()-nameLeft<1000)return; // 키보드가 닫히는 중에는 작게 맞추지 않는다
+ if(w===fitW&&h===fitH)return;
+ fitW=w;fitH=h;
  zoom=Math.min(w/390,h/700);
  app.style.width=Math.min(440,w/zoom)+'px';app.style.height=h/zoom+'px';
  app.style.transform='translateX(-50%) scale('+zoom+')';
 }
 addEventListener('resize',fit);fit();
+$('name').addEventListener('blur',()=>{nameLeft=performance.now();scrollTo(0,0);});
 function frame(now){
+ fit(); // resize 알림이 빠지는 휴대폰에서도 화면 크기를 다시 맞춘다
  const dt=Math.min(.05,(now-prev)/1000);prev=now;clock+=dt;
  const W=stage.clientWidth,H=stage.clientHeight,k=(devicePixelRatio||1)*zoom;
  if(stage.width!==Math.round(W*k)||stage.height!==Math.round(H*k)){stage.width=Math.round(W*k);stage.height=Math.round(H*k);}
