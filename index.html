@@ -517,7 +517,8 @@ function celebrate(){
 }
 function showMine(place,me){
  card=makeCard(place,me);$('saveImg').hidden=false;$('imgBox').hidden=true;
-  $('myCard').hidden=false;const view=$('mySheep');view.getContext('2d').drawImage(card,0,0); // 저장 이미지와 똑같이 보여준다
+  $('start').textContent='처음으로'; // 랭킹 화면에서는 '한 번 더' 대신 첫 화면으로
+ $('myCard').hidden=false;const view=$('mySheep');view.getContext('2d').drawImage(card,0,0); // 저장 이미지와 똑같이 보여준다
  view.setAttribute('aria-label','HAPPY NEW YEAR, '+me.name+' '+me.score+'점 '+place+'등');
 }
 /* 내 양 꾸미기 */
@@ -659,6 +660,7 @@ function closeStory(){seen=true;$('story').hidden=true;begin();}
 $('next').onclick=()=>{if(++page<STORY.length){showPage();baa();}else closeStory();};
 $('skip').onclick=closeStory;
 $('start').onclick=()=>{
+ if($('start').textContent==='처음으로'){goHome();return;}
  initAudio();
  startBgm();
  if(seen){begin();return;}
