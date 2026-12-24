@@ -463,12 +463,11 @@ function makeCard(place,me){
  g.fillStyle='#d9f1ea';g.fillRect(0,0,1080,1350);
  box(70,70,940,1210,60);g.fillStyle='#fffdf8';g.fill();g.lineWidth=18;g.strokeStyle='#ffc94d';g.stroke();
  g.textAlign='center';const font=n=>g.font=n+'px Jua, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
- g.fillStyle=ink;font(64);g.fillText('2027 양털미용실',540,200);
- g.fillStyle='#e0245e';font(92);g.fillText('HAPPY NEW YEAR',540,350);
+  g.fillStyle='#e0245e';font(92);g.fillText('HAPPY NEW YEAR',540,255);
  const pic=document.createElement('canvas');pic.width=900;pic.height=620;sheepOn(pic,decode(me.sheep),2.1,17,-99);
- {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,375);
- g.fillStyle=ink;font(80);let ns=96;font(ns);while(g.measureText(me.name).width>500)font(--ns);g.fillStyle=ink;g.fillText(me.name,420,1110);font(60);g.fillText(me.score+'점',420,1200);
- g.save();g.translate(815,1135);g.rotate(-.21);g.strokeStyle=g.fillStyle='#d93a3a';[[112,13],[91,5]].forEach(([r,w])=>{g.beginPath();g.arc(0,0,r,0,7);g.lineWidth=w;g.stroke();});
+ {const pc=pic.getContext('2d');pc.setTransform(1,0,0,1,0,0);drawCrown(pc,place,210,150,150);}g.drawImage(pic,90,330);
+ g.fillStyle=ink;font(80);let ns=96;font(ns);while(g.measureText(me.name).width>500)font(--ns);g.fillStyle=ink;g.fillText(me.name,420,1095);font(60);g.fillText(me.score+'점',420,1185);
+ g.save();g.translate(815,1120);g.rotate(-.21);g.strokeStyle=g.fillStyle='#d93a3a';[[112,13],[91,5]].forEach(([r,w])=>{g.beginPath();g.arc(0,0,r,0,7);g.lineWidth=w;g.stroke();});
  let n=80;font(n);while(g.measureText(place+'등').width>150)font(--n);g.textBaseline='middle';g.fillText(place+'등',0,4);g.restore();
  return c;
 }
