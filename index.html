@@ -629,11 +629,11 @@ function finish(){
 }
 const URL_GAME='https://ssuns-day.github.io/sheep_haircut/';
 $('share').onclick=async()=>{
- const text='새해맞이 양털살롱에서 양 '+won+'마리 꾸미고 '+score+'점! 너도 해봐 🐑';
+ const text='🎉 HAPPY NEW YEAR!\n새해맞이 양털살롱 오픈 ✂️🐑';
  const file=!$('myCard').hidden&&cardFile; // 랭킹 등록 뒤에는 내 카드 이미지도 같이 보낸다
- try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+' '+URL_GAME});return;}}catch(e){if(e.name==='AbortError')return;}
+ try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+'\n'+URL_GAME});return;}}catch(e){if(e.name==='AbortError')return;}
  try{if(navigator.share){await navigator.share({text,url:URL_GAME});return;}}catch(e){if(e.name==='AbortError')return;}
- try{await navigator.clipboard.writeText(text+' '+URL_GAME);$('shareMsg').textContent='복사했어요! 붙여넣어 보내세요.';}
+ try{await navigator.clipboard.writeText(text+'\n'+URL_GAME);$('shareMsg').textContent='복사했어요! 붙여넣어 보내세요.';}
  catch(e){$('shareMsg').textContent=text+' '+URL_GAME;}
 };
 function goHome(){
