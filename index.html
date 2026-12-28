@@ -294,6 +294,8 @@ function newCustomer(){
  const cuts=wool.some(p=>!p.keep);
  order={name,wool:wool.map(p=>({...p,on:p.keep,c:PATTERNS[pat][1](p,d)}))};
  wool.forEach((p,n)=>p.want=order.wool[n].c);
+ order.wool.stripe=pat===1||pat===2; // 줄무늬는 80·90점을 너그럽게
+ order.wool.exact=name==='사자 갈기';  // 사자 갈기는 다 맞아야 100점
  $('styleName').textContent=name;
  $('styleHint').textContent=(d?DYES[d].n+' '+PATTERNS[pat][0]:'흰색 그대로')+' · '+(cuts?'나머지는 가위로 깎기':hint);
  paintMini(mg,order);setTool(-2);mood='idle';slide=1;
@@ -381,11 +383,15 @@ function grade(now,goal){
  // 몸통 털이 5분의 1 넘게 다르면 다른 모양으로 본다(하트↔조끼처럼 겹치는 스타일 구분)
  const body=goal.map((p,i)=>i).filter(i=>goal[i].z==='body');
  const off=body.filter(i=>now[i].on!==goal[i].on||(goal[i].on&&now[i].c!==goal[i].c)).length;
- const limit=Math.min(wrong===0?100:wrong===1?80:wrong===2?60:40,skipped===0?100:skipped===1?50:20,off>body.length*.2?70:100);
- const points=q>=95?100:q>=89?90:q>=82?80:q>=70?70:q>=44?50:q>=25?30:0;
+ const limit=Math.min(wrong===0?100:wrong===1?80:wrong===2?60:40,skipped===0?100:skipped===1?50:20,off>body.length*(goal.stripe?.3:.2)?70:100);
+ const[a90,a80,a70]=goal.stripe?[82,72,62]:[89,82,70];
+ const points=q>=95?100:q>=a90?90:q>=a80?80:q>=a70?70:q>=44?50:q>=25?30:0;
  // 깎을 곳이 있는 주문에서 컷팅을 제대로 했으면, 색을 안 칠했어도 50점은 준다
  const cutDone=goal.some(p=>!p.on)&&r.cut!==null&&r.cut>=89;
- return Math.max(Math.min(points,limit),cutDone?50:0);
+ // 깎는 주문은 잘못 깎거나 덜 깎은 털뭉치 수로 한 번 더 빡빡하게 본다
+ const miss=goal.filter((p,i)=>now[i].on!==p.on).length;
+ const tight=!goal.some(p=>!p.on)||miss<=(goal.exact?0:1)?100:miss<=3?90:miss<=6?80:miss<=10?70:50;
+ return Math.max(Math.min(points,limit,tight),cutDone?50:0);
 }
 doneBtn.onclick=()=>{
  if(!running||leaving)return;
