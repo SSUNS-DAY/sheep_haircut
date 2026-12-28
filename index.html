@@ -603,6 +603,7 @@ $('nameForm').onsubmit=async e=>{
  $('save').textContent='랭킹 등록';
  if(now!==round)return;
  $('maker').hidden=true;$('screen').hidden=false;$('openMaker').hidden=true;$('wall').hidden=true;
+ $('title').textContent='신년 준비 완료!';
  showMine(place,me);showRank(list,title+(total?' · 총 '+total.toLocaleString()+'명 참여':''),id,me,place);$('myCard').scrollIntoView({block:'center'});
  if(place<=3)celebrate();
 };
@@ -619,10 +620,8 @@ function end(){
 }
 function finish(){
  $('controls').hidden=$('order').hidden=false;$('skipMirror').hidden=true;
- let best=0;try{best=+localStorage.getItem('sheepBest')||0}catch(e){}
- const rec=score>best;if(rec){best=score;try{localStorage.setItem('sheepBest',score)}catch(e){}}
- $('title').classList.remove('home');$('deco').hidden=true;$('title').textContent=rec&&score?'신기록!':'영업 끝!';$('hero').hidden=true;
- $('desc').hidden=false;$('desc').innerHTML=score+'점 · 꾸민 양 '+served+'마리<br>최고 기록 '+best+'점';
+ $('title').classList.remove('home');$('deco').hidden=true;$('title').textContent='영업 끝!';$('hero').hidden=true;
+ $('desc').hidden=false;$('desc').innerHTML=score+'점 · 꾸민 양 '+served+'마리';
  $('wall').replaceChildren(...album.slice(-9).map(o=>{const c=document.createElement('canvas');c.width=216;c.height=192;paintMini(c.getContext('2d'),o);return c;}));
  $('start').textContent='한 번 더';
  $('myCard').hidden=$('saveImg').hidden=$('imgBox').hidden=true;$('wall').hidden=false;$('openMaker').hidden=false;
