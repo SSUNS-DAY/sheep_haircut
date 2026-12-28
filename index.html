@@ -58,6 +58,14 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 .nav{background:var(--panel);border-radius:12px;font-size:15px;padding:6px 16px;box-shadow:0 3px 0 var(--ink);flex:none}
 #title:not(.home)~#toRank{display:none}
 #toRank{font-size:19px;letter-spacing:2px;padding:6px 24px}
+#howto{gap:12px}
+#howto h2{margin:0}
+#howto ul{list-style:none;margin:0;padding:0;width:100%;max-width:320px;display:flex;flex-direction:column;gap:8px}
+#howto li{display:flex;align-items:center;gap:12px;background:var(--panel);border:3px solid var(--ink);border-radius:16px;padding:8px 12px;text-align:left;line-height:1.35;font-size:15px;word-break:keep-all}
+#howto li b{display:block;font-size:18px}
+#howto .ic{flex:none;width:56px;height:44px;display:flex;align-items:center;justify-content:center}
+#howto .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);margin-left:-6px}
+#howto .done{background:#ff6f91;color:#fff;border:2px solid var(--ink);border-radius:10px;padding:5px 10px;font-size:15px}
 #home{font-size:13px;padding:3px 10px;box-shadow:none}
 #skipMirror{position:absolute;right:10px;bottom:10px;font-size:18px;padding:8px 20px}
 #nameForm{display:flex;gap:8px;justify-content:center;width:100%;max-width:300px}
@@ -102,6 +110,17 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <p id="storyText" aria-live="polite"></p>
   <button class="big" id="next">다음</button>
   <button id="skip" class="nav">건너뛰기</button>
+ </div>
+ <div id="howto" class="overlay" hidden>
+  <h2>이렇게 꾸며요</h2>
+  <ul>
+   <li><span class="ic"><canvas id="howOrder" width="216" height="192" style="width:52px"></canvas></span><span><b>주문 보기</b>위에 있는 양이랑 똑같이 만들어요</span></li>
+   <li><span class="ic"><canvas id="howCut" width="112" height="88" style="width:56px"></canvas></span><span><b>털 깎기</b>가위를 고르고 손가락으로 쓱쓱!</span></li>
+   <li><span class="ic"><i class="dot" style="background:#ffb3c7;margin:0"></i><i class="dot" style="background:#aee0ff"></i><i class="dot" style="background:#ffe27a"></i></span><span><b>염색하기</b>색을 고르고 털을 문질러요</span></li>
+   <li><span class="ic"><span class="done">끝!</span></span><span><b>다 했으면 "끝!"</b>똑같을수록 점수가 높아요</span></li>
+  </ul>
+  <p>⏰ 80점 이상이면 시간 보너스! (최대 +5초)</p>
+  <button class="big" id="go">영업 시작!</button>
  </div>
  <div id="maker" class="overlay" hidden>
   <h2>내 양 만들기</h2>
@@ -619,7 +638,7 @@ $('share').onclick=async()=>{
 function goHome(){
  round++;running=false;mirror=null;leaving=0;pops=[];parts=[];last=pointer=null;
  $('controls').hidden=$('order').hidden=false;
- ['back','skipMirror','story','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
+ ['back','skipMirror','story','howto','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
  $('wall').replaceChildren();$('shareMsg').textContent='';
  $('title').innerHTML='새해맞이<br><em>양털살롱</em>';$('title').classList.add('home');$('start').textContent='가게 열기';$('start').hidden=false;
  $('hero').hidden=false;$('screen').hidden=false;seen=false;intro();
@@ -654,9 +673,15 @@ function showPage(){
  if(demo)w.forEach(p=>{if(p.x>208){p.on=false;}});
  const g=$('storyArt').getContext('2d');g.setTransform(1,0,0,1,0,-70);g.clearRect(0,0,380,400);drawSheep(g,w,face);
  if(demo){g.save();g.translate(262,215);g.scale(1.5,1.5);drawScissors(g,.38);g.restore();}
- $('storyText').innerHTML=text;$('next').textContent=page===STORY.length-1?'영업 시작!':'다음';
+ $('storyText').innerHTML=text;$('next').textContent=page===STORY.length-1?'방법 보기':'다음';
 }
-function closeStory(){seen=true;$('story').hidden=true;begin();}
+function closeStory(){$('story').hidden=true;$('howto').hidden=false;drawHow();}
+function drawHow(){
+ const w=makeWool();w.forEach(p=>{if(p.x>208)p.on=false;else p.c=1;});
+ paintMini($('howOrder').getContext('2d'),{wool:w});
+ const g=$('howCut').getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,112,88);g.translate(56,44);g.scale(1.25,1.25);g.translate(-17,-17);drawScissors(g,.38);
+}
+$('go').onclick=()=>{seen=true;$('howto').hidden=true;begin();};
 $('next').onclick=()=>{if(++page<STORY.length){showPage();baa();}else closeStory();};
 $('skip').onclick=closeStory;
 $('start').onclick=()=>{
