@@ -89,10 +89,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
 #palette button[aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}
 #palette svg{width:26px;height:26px;display:block;margin:auto}
 #myCard{width:100%;max-width:320px;flex:none}
-#mySheep{display:block;width:100%;height:auto;border-radius:18px}
-#imgBox{width:100%;max-width:260px;flex:none}
-#shot{width:100%;border-radius:12px;-webkit-touch-callout:default}
-.overlay #imgBox p{font-size:13px}
+#mySheep{display:block;width:100%;height:auto;border-radius:18px;-webkit-touch-callout:default}
 #rank canvas{width:52px;height:38px;flex:none}
 #rank li{align-items:center}
 #wall{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -138,7 +135,7 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <h1 id="title" class="home">새해맞이<br><em>양털살롱</em></h1>
   <canvas id="hero" width="360" height="320" style="width:220px;max-width:100%"></canvas>
   <p id="desc" hidden></p>
-  <div id="myCard" hidden><canvas id="mySheep" width="1080" height="1350" role="img"></canvas></div>
+  <div id="myCard" hidden><img id="mySheep" width="1080" height="1350" alt=""></div>
   <div id="rankBox" hidden><b id="rankTitle">전체 랭킹</b><ol id="rank"></ol><button id="findMe" class="nav" hidden>내 등수 확인하기</button></div>
   <div id="wall"></div>
   <button class="big" id="openMaker" style="background:var(--mint);color:#fff" hidden>내 양 만들고 랭킹 등록</button>
@@ -147,7 +144,6 @@ button:focus-visible{outline:4px solid var(--mint);outline-offset:2px}
   <button class="nav" id="toRank">RANKING</button>
   <button class="big" id="share" style="background:var(--sun)" hidden>링크 공유하기</button>
   <button class="nav" id="back" hidden>처음으로</button>
-  <div id="imgBox" hidden><img id="shot" alt="내 양과 랭킹 카드"><p>저장이 안 되면 그림을 길게 눌러 저장하세요.</p></div>
   <p id="shareMsg" aria-live="polite" style="font-size:14px;user-select:text;-webkit-user-select:text"></p>
  </div>
 </div>
@@ -507,7 +503,7 @@ function makeCard(place,me){
 }
 $('saveImg').onclick=async()=>{
  if(!card)return;
- const url=card.toDataURL('image/png');$('shot').src=url;$('imgBox').hidden=false;
+ const url=card.toDataURL('image/png');
  const name='2027-sheep-salon.png';
  // 휴대폰: 공유 창에서 '이미지 저장' 선택 / PC: 바로 내려받기
  if(matchMedia('(pointer: coarse)').matches&&navigator.canShare){
@@ -538,11 +534,11 @@ function celebrate(){
  requestAnimationFrame(step);
 }
 function showMine(place,me){
- card=makeCard(place,me);$('saveImg').hidden=false;$('imgBox').hidden=true;
+ card=makeCard(place,me);$('saveImg').hidden=false;
   $('start').textContent='다시 도전! ✂️';$('start').classList.add('again');$('back').hidden=false;
  cardFile=null;card.toBlob(b=>{if(b)cardFile=new File([b],'sheep-card.png',{type:'image/png'});}); // 누를 때 바로 공유할 수 있게 미리 만든다
- $('myCard').hidden=false;const view=$('mySheep');view.getContext('2d').drawImage(card,0,0); // 저장 이미지와 똑같이 보여준다
- view.setAttribute('aria-label','HAPPY NEW YEAR, '+me.name+' '+me.score+'점 '+place+'등');
+ $('myCard').hidden=false;const view=$('mySheep');view.src=card.toDataURL('image/png'); // 저장 이미지와 똑같이 보여준다
+ view.setAttribute('alt','HAPPY NEW YEAR, '+me.name+' '+me.score+'점 '+place+'등');
 }
 /* 내 양 꾸미기 */
 let mine=makeWool(),brush=-1,stroke=null;
@@ -628,7 +624,7 @@ function finish(){
  $('desc').hidden=false;$('desc').innerHTML=score+'점 · 꾸민 양 '+served+'마리';
  $('wall').replaceChildren(...album.slice(-9).map(o=>{const c=document.createElement('canvas');c.width=216;c.height=192;paintMini(c.getContext('2d'),o);return c;}));
  $('start').textContent='한 번 더';$('start').classList.remove('again');
- $('myCard').hidden=$('saveImg').hidden=$('imgBox').hidden=true;$('wall').hidden=false;$('openMaker').hidden=false;
+ $('myCard').hidden=$('saveImg').hidden=true;$('wall').hidden=false;$('openMaker').hidden=false;
  $('rankBox').hidden=true;$('share').hidden=false;$('shareMsg').textContent='';$('screen').hidden=false;
 }
 const URL_GAME='https://ssuns-day.github.io/sheep_haircut/';
@@ -643,7 +639,7 @@ $('share').onclick=async()=>{
 function goHome(){
  round++;running=false;mirror=null;leaving=0;pops=[];parts=[];last=pointer=null;
  $('controls').hidden=$('order').hidden=false;
- ['back','skipMirror','story','howto','maker','saveImg','imgBox','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
+ ['back','skipMirror','story','howto','maker','saveImg','openMaker','myCard','rankBox','share','desc'].forEach(id=>$(id).hidden=true);
  $('wall').replaceChildren();$('shareMsg').textContent='';
  $('title').innerHTML='새해맞이<br><em>양털살롱</em>';$('title').classList.add('home');$('start').textContent='가게 열기';$('start').classList.remove('again');$('start').hidden=false;
  $('hero').hidden=false;$('screen').hidden=false;seen=false;intro();
